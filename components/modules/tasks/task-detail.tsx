@@ -9,6 +9,7 @@ import {
 import type { Priority, ProjectStatus, ProjectType, Role, TaskStatus } from '@prisma/client'
 import { updateTask, updateTaskStatus, setTaskAssignees, deleteTask } from '@/lib/actions/tasks'
 import { AssigneePicker } from './assignee-picker'
+import { SearchableSelect } from '@/components/ui/searchable-select'
 import { formatDate } from '@/lib/format'
 import { TASK_STATUS_LABEL, TASK_STATUS_STYLE, TYPE_LABEL } from '../projects/badges'
 
@@ -18,7 +19,6 @@ type Task = {
   description: string | null
   status: TaskStatus
   priority: Priority
-  progressPercent: number
   dueDate: Date | string | null
   createdAt: Date | string
   assignees: { id: string; name: string }[]
@@ -66,7 +66,6 @@ export function TaskDetailView({
   const [title, setTitle] = useState(task.title)
   const [description, setDescription] = useState(task.description ?? '')
   const [priority, setPriority] = useState<Priority>(task.priority)
-  const [progress, setProgress] = useState(String(task.progressPercent))
   const [dueDate, setDueDate] = useState(
     task.dueDate ? new Date(task.dueDate).toISOString().slice(0, 10) : ''
   )
@@ -99,7 +98,6 @@ export function TaskDetailView({
           title: title.trim(),
           description: description.trim() || undefined,
           priority,
-          progressPercent: Number(progress) || 0,
           dueDate: dueDate ? new Date(dueDate) : undefined,
         }),
       () => setEditing(false)
@@ -161,13 +159,12 @@ export function TaskDetailView({
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
                 <label htmlFor="eprio" className="mb-1.5 block text-sm font-medium text-[#26251F]">Priority</label>
-                <select id="eprio" value={priority} onChange={(e) => setPriority(e.target.value as Priority)} className={field}>
-                  {PRIORITIES.map((p) => <option key={p} value={p}>{PRIORITY_LABEL[p]}</option>)}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="eprog" className="mb-1.5 block text-sm font-medium text-[#26251F]">Progress (%)</label>
-                <input id="eprog" type="number" min="0" max="100" value={progress} onChange={(e) => setProgress(e.target.value)} className={field} />
+                <SearchableSelect
+                  id="eprio"
+                  value={priority}
+                  onChange={(v) => setPriority(v as Priority)}
+                  options={PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABEL[p] }))}
+                />
               </div>
               <div>
                 <label htmlFor="edue" className="mb-1.5 block text-sm font-medium text-[#26251F]">Due date</label>
@@ -253,13 +250,13 @@ export function TaskDetailView({
           <div>
             <label htmlFor="sstatus" className="mb-1.5 block text-xs font-medium text-[#8A8778]">Stage</label>
             {canEdit ? (
-              <select
-                id="sstatus" value={task.status} disabled={pending}
-                onChange={(e) => run(() => updateTaskStatus({ id: task.id, status: e.target.value as TaskStatus }))}
-                className={field}
-              >
-                {TASK_STATUSES.map((s) => <option key={s} value={s}>{TASK_STATUS_LABEL[s]}</option>)}
-              </select>
+              <SearchableSelect
+                id="sstatus"
+                value={task.status}
+                disabled={pending}
+                onChange={(v) => run(() => updateTaskStatus({ id: task.id, status: v as TaskStatus }))}
+                options={TASK_STATUSES.map((s) => ({ value: s, label: TASK_STATUS_LABEL[s] }))}
+              />
             ) : (
               <p className="text-sm text-[#26251F]">{TASK_STATUS_LABEL[task.status]}</p>
             )}
@@ -295,15 +292,6 @@ export function TaskDetailView({
           </div>
         </div>
 
-        <div className="mt-4 border-t border-[#F1EFE8] pt-4">
-          <div className="mb-1.5 flex items-center justify-between text-xs">
-            <span className="text-[#8A8778]">Progress</span>
-            <span className="tabular-nums text-[#26251F]">{task.progressPercent}%</span>
-          </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-[#F1EFE8]">
-            <div className="h-full rounded-full bg-[#C1502E] transition-all" style={{ width: `${task.progressPercent}%` }} />
-          </div>
-        </div>
       </div>
 
       {/* Context */}

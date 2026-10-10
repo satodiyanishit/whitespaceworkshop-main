@@ -1,11 +1,13 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
-import { FileText, Search, Pencil } from 'lucide-react'
+import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
+import { FileText, Search, Pencil, Trash2 } from 'lucide-react'
 import type { QuotationStatus } from '@prisma/client'
-import { inr, formatDate } from '@/lib/format'
-import { StatusBadge } from './status-badge'
+import { deleteQuotation, setQuotationStatus } from '@/lib/actions/quotations'
+import { formatDate } from '@/lib/format'
+import { StatusPicker } from './status-picker'
 import { PrintQuotationButton } from './print-quotation-button'
 
 type Row = {
@@ -21,10 +23,9 @@ type Row = {
 
 const TABS = [
   { label: 'All', value: null },
-  { label: 'Draft', value: 'DRAFT' },
-  { label: 'Sent', value: 'SENT' },
+  { label: 'Reminder', value: 'REMINDER' },
   { label: 'Accepted', value: 'ACCEPTED' },
-  { label: 'Rejected', value: 'REJECTED' },
+  { label: 'Not accepted', value: 'NOT_ACCEPTED' },
 ] as const
 
 export function QuotationList({
@@ -34,7 +35,33 @@ export function QuotationList({
   quotations: Row[]
   activeStatus: QuotationStatus | null
 }) {
+  const router = useRouter()
+  const [pending, startTransition] = useTransition()
+  const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
+
+  function run(action: () => Promise<{ success: boolean; error?: string }>) {
+    setError(null)
+    startTransition(async () => {
+      try {
+        const result = await action()
+        if (!result.success) return setError(result.error ?? 'That change could not be saved.')
+        router.refresh()
+      } catch {
+        setError('That change could not be saved. Refresh the page and try again.')
+      }
+    })
+  }
+
+  function remove(q: Row) {
+    if (
+      !window.confirm(
+        `Delete ${q.quotationNumber}? It moves to the recycle bin, where a Super Admin can restore it.`
+      )
+    )
+      return
+    run(() => deleteQuotation(q.id))
+  }
 
   const visible = quotations.filter((q) => {
     if (!query.trim()) return true
@@ -80,6 +107,12 @@ export function QuotationList({
         </div>
       </div>
 
+      {error && (
+        <p role="alert" className="mb-4 rounded-lg bg-[#FBEAE6] px-3.5 py-2.5 text-sm text-[#C1443B]">
+          {error}
+        </p>
+      )}
+
       {visible.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-[#E8E5DC] bg-white py-16 text-center">
           <FileText className="h-6 w-6 text-[#C9C6B8]" />
@@ -113,7 +146,6 @@ export function QuotationList({
                 <th className="px-4 py-3 font-medium">Items</th>
                 <th className="px-4 py-3 font-medium">Created</th>
                 <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 text-right font-medium">Total</th>
                 <th className="w-24 px-4 py-3">
                   <span className="sr-only">Actions</span>
                 </th>
@@ -141,10 +173,11 @@ export function QuotationList({
                   <td className="px-4 py-3 text-[#8A8778]">{q.itemCount}</td>
                   <td className="px-4 py-3 text-[#8A8778]">{formatDate(q.createdAt)}</td>
                   <td className="px-4 py-3">
-                    <StatusBadge status={q.status} />
-                  </td>
-                  <td className="px-4 py-3 text-right font-medium tabular-nums text-[#26251F]">
-                    {inr(q.totalAmount)}
+                    <StatusPicker
+                      current={q.status}
+                      disabled={pending}
+                      onChange={(status) => run(() => setQuotationStatus({ id: q.id, status }))}
+                    />
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center justify-end gap-1">
@@ -170,6 +203,16 @@ export function QuotationList({
                         quotationId={q.id}
                         className="rounded-md p-1.5 text-[#8A8778] transition hover:bg-[#FAEDE8] hover:text-[#C1502E] disabled:opacity-60"
                       />
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() => remove(q)}
+                        title="Move to recycle bin"
+                        aria-label={`Delete ${q.quotationNumber}`}
+                        className="rounded-md p-1.5 text-[#8A8778] transition hover:bg-[#FBEAE6] hover:text-[#C1443B] disabled:opacity-50"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </div>
                   </td>
                 </tr>

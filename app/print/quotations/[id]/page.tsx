@@ -48,6 +48,14 @@ function customTerms(terms: string | null) {
     .filter(Boolean)
 }
 
+/** Column widths inside the 193.2mm table — they must add up to it. */
+const COLUMNS = {
+  description: '104mm',
+  quantity: '20mm',
+  rate: '28mm',
+  price: '30mm',
+}
+
 const INK = '#141011'
 const RULE = '#8C8C8C'
 
@@ -134,27 +142,51 @@ export default async function QuotationPrintPage({ params }: Params) {
               padding: '0 7.3mm 0 4.1mm',
             }}
           >
-            <span>DESCRIPTION</span>
-            <span>AMOUNT</span>
+            <span style={{ width: COLUMNS.description }}>DESCRIPTION</span>
+            <span style={{ width: COLUMNS.quantity, textAlign: 'right' }}>QUANTITY</span>
+            <span style={{ width: COLUMNS.rate, textAlign: 'right' }}>RATE</span>
+            <span style={{ width: COLUMNS.price, textAlign: 'right' }}>PRICE</span>
           </div>
 
-          {/* Column divider and the rule closing the table */}
-          <div style={{ position: 'absolute', left: '172mm', top: '85.7mm', height: '139.3mm', borderLeft: `0.25mm solid ${RULE}` }} />
+          {/* Rules closing the table */}
           <div style={{ position: 'absolute', left: '8.9mm', top: '225mm', width: '193.4mm', borderTop: `0.25mm solid ${RULE}` }} />
 
-          {/* Line items — service name and original line price */}
-          <ul style={{ position: 'absolute', left: 0, top: '89mm', width: '210mm', fontSize: '9.5pt' }}>
-            {quotation.items.map((item) => (
-              <li key={item.id} style={{ display: 'flex', alignItems: 'baseline', padding: '1.6mm 0' }}>
-                <span style={{ flex: 'none', width: '172mm', paddingLeft: '12.5mm', paddingRight: '6mm' }}>
-                  {item.serviceName ?? item.description}
-                  {item.quantity > 1 && <span style={{ color: '#6B6858' }}> × {item.quantity}</span>}
-                </span>
-                <span style={{ flex: 'none', width: '22.3mm', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
-                  {inrExact(item.amount)}
-                </span>
-              </li>
-            ))}
+          {/* Line items — the service is the heading, its description sits
+              underneath as a sub-point. */}
+          <ul style={{ position: 'absolute', left: 0, top: '88mm', width: '210mm', fontSize: '9.5pt' }}>
+            {quotation.items.map((item) => {
+              const heading = item.serviceName ?? item.description
+              // Only a real sub-point, never the heading repeated.
+              const detail =
+                item.serviceName && item.description && item.description !== item.serviceName
+                  ? item.description
+                  : null
+
+              return (
+                <li
+                  key={item.id}
+                  style={{ display: 'flex', alignItems: 'baseline', padding: '1.8mm 0', paddingLeft: '12.5mm', paddingRight: '7.3mm' }}
+                >
+                  <span style={{ flex: 'none', width: COLUMNS.description, paddingRight: '5mm' }}>
+                    {heading}
+                    {detail && (
+                      <span style={{ display: 'block', marginTop: '0.8mm', paddingLeft: '3.5mm', fontSize: '8pt', color: '#6B6858' }}>
+                        • {detail}
+                      </span>
+                    )}
+                  </span>
+                  <span style={{ flex: 'none', width: COLUMNS.quantity, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                    {item.quantity}
+                  </span>
+                  <span style={{ flex: 'none', width: COLUMNS.rate, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                    {inrExact(item.rate)}
+                  </span>
+                  <span style={{ flex: 'none', width: COLUMNS.price, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                    {inrExact(item.amount)}
+                  </span>
+                </li>
+              )
+            })}
           </ul>
 
           {/* Total — line amounts less any discount */}
@@ -195,8 +227,8 @@ function TotalRow({ label, value, strong }: { label: string; value: string; stro
         fontSize: strong ? '11pt' : undefined,
       }}
     >
-      <dt style={{ flex: 'none', width: '168mm', textAlign: 'right' }}>{label}</dt>
-      <dd style={{ flex: 'none', width: '26.3mm', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+      <dt style={{ flex: 'none', width: '164.9mm', textAlign: 'right', paddingRight: '5mm' }}>{label}</dt>
+      <dd style={{ flex: 'none', width: '30mm', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
         {value}
       </dd>
     </div>

@@ -4,21 +4,37 @@ import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { X } from 'lucide-react'
 import type { ProjectType } from '@prisma/client'
-import { createProject } from '@/lib/actions/projects'
+import { createProject, updateProject } from '@/lib/actions/projects'
+import { useFormDraft } from '@/lib/use-form-draft'
+import { SearchableSelect } from '@/components/ui/searchable-select'
 import { PROJECT_TYPES, TYPE_LABEL } from './badges'
 
 const field =
   'w-full rounded-lg border border-[#E8E5DC] bg-white px-3 py-2 text-sm text-[#26251F] outline-none transition focus:border-[#C1502E] focus:ring-2 focus:ring-[#C1502E]/20'
 const label = 'mb-1.5 block text-sm font-medium text-[#26251F]'
 
+function toDateInput(value: Date | string) {
+  const d = new Date(value)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+export type ProjectDraft = {
+  id: string
+  title: string
+  clientId: string
+  type: ProjectType
+  startDate: Date | string | null
+}
+
+/** Creates a project, or edits one when `initial` is given. */
 export function ProjectForm({
   clients,
-  canSeeMoney,
+  initial,
   onClose,
 }: {
   clients: { id: string; name: string; companyName: string | null }[]
-  /** The project's value is Super Admin only, to set as well as to see. */
-  canSeeMoney: boolean
+  initial?: ProjectDraft
   onClose: () => void
 }) {
   const router = useRouter()
@@ -26,13 +42,16 @@ export function ProjectForm({
   const [error, setError] = useState<string | null>(null)
   const first = useRef<HTMLInputElement>(null)
 
-  const [title, setTitle] = useState('')
-  const [clientId, setClientId] = useState('')
-  // No default — the type has to be chosen deliberately.
-  const [type, setType] = useState<ProjectType | ''>('')
-  const [projectValue, setProjectValue] = useState('')
-  const [startDate, setStartDate] = useState('')
-  const [deadline, setDeadline] = useState('')
+  // A new project keeps what was typed through a refresh; an edit starts
+  // from the saved values.
+  const { values, update, clear } = useFormDraft(initial ? null : 'project:new', {
+    title: initial?.title ?? '',
+    clientId: initial?.clientId ?? '',
+    // No default — the type has to be chosen deliberately.
+    type: (initial?.type ?? '') as ProjectType | '',
+    startDate: initial?.startDate ? toDateInput(initial.startDate) : '',
+  })
+  const { title, clientId, type, startDate } = values
 
   useEffect(() => {
     first.current?.focus()
@@ -52,18 +71,23 @@ export function ProjectForm({
     if (!type) return setError('Choose the project type.')
 
     startTransition(async () => {
-      const result = await createProject({
+      const payload = {
         title: title.trim(),
         clientId,
         type,
-        projectValue: projectValue ? Number(projectValue) : undefined,
         startDate: startDate ? new Date(startDate) : undefined,
-        deadline: deadline ? new Date(deadline) : undefined,
-      })
+      }
+
+      const result = initial
+        ? await updateProject({ id: initial.id, ...payload })
+        : await createProject(payload)
 
       if (!result.success) return setError(result.error)
+      clear()
       onClose()
-      router.push(`/dashboard/projects/${result.project.id}`)
+      if ('project' in result && result.project) {
+        router.push(`/dashboard/projects/${result.project.id}`)
+      }
       router.refresh()
     })
   }
@@ -100,7 +124,7 @@ export function ProjectForm({
             </label>
             <input
               id="ptitle" ref={first} value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={(e) => update({ title: e.target.value })}
               placeholder="e.g. Joshi Store Revamp"
               className={field}
             />
@@ -111,52 +135,40 @@ export function ProjectForm({
               <label htmlFor="pclient" className={label}>
                 Client <span className="text-[#C1502E]">*</span>
               </label>
-              <select id="pclient" value={clientId} onChange={(e) => setClientId(e.target.value)} className={field}>
-                <option value="">Select a client…</option>
-                {clients.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.companyName ? `${c.name} — ${c.companyName}` : c.name}
-                  </option>
-                ))}
-              </select>
+              <SearchableSelect
+                id="pclient"
+                value={clientId}
+                onChange={(v) => update({ clientId: v })}
+                placeholder="Select a client…"
+                searchFrom={2}
+                options={clients.map((c) => ({
+                  value: c.id,
+                  label: c.companyName || c.name,
+                  hint: c.companyName ? c.name : undefined,
+                }))}
+              />
             </div>
             <div>
               <label htmlFor="ptype" className={label}>
                 Type <span className="text-[#C1502E]">*</span>
               </label>
-              <select
-                id="ptype" value={type}
-                onChange={(e) => setType(e.target.value as ProjectType)}
-                className={field}
-              >
-                <option value="">Select a type…</option>
-                {PROJECT_TYPES.map((t) => (
-                  <option key={t} value={t}>{TYPE_LABEL[t]}</option>
-                ))}
-              </select>
+              <SearchableSelect
+                id="ptype"
+                value={type}
+                onChange={(v) => update({ type: v as ProjectType })}
+                placeholder="Select a type…"
+                searchFrom={2}
+                options={PROJECT_TYPES.map((t) => ({ value: t, label: TYPE_LABEL[t] }))}
+              />
 
             </div>
           </div>
 
-          <div className={`grid gap-4 ${canSeeMoney ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
-            {canSeeMoney && (
-              <div>
-                <label htmlFor="pvalue" className={label}>Value (₹)</label>
-                <input
-                  id="pvalue" type="number" min="0" step="0.01" value={projectValue}
-                  onChange={(e) => setProjectValue(e.target.value)}
-                  className={field}
-                />
-              </div>
-            )}
-            <div>
-              <label htmlFor="pstart" className={label}>Start</label>
-              <input id="pstart" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={field} />
-            </div>
-            <div>
-              <label htmlFor="pdead" className={label}>Deadline</label>
-              <input id="pdead" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className={field} />
-            </div>
+          <div>
+            <label htmlFor="pstart" className={label}>
+              Start date <span className="font-normal text-[#8A8778]">(optional)</span>
+            </label>
+            <input id="pstart" type="date" value={startDate} onChange={(e) => update({ startDate: e.target.value })} className={field} />
           </div>
 
           {error && (
@@ -176,7 +188,7 @@ export function ProjectForm({
               type="submit" disabled={pending}
               className="rounded-lg bg-[#C1502E] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#A8431F] disabled:opacity-60"
             >
-              {pending ? 'Creating…' : 'Create project'}
+              {pending ? 'Saving…' : initial ? 'Save changes' : 'Create project'}
             </button>
           </div>
         </form>

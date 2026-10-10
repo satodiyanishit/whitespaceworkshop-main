@@ -9,7 +9,7 @@ export const PROJECT_STATUSES: ProjectStatus[] = [
   'DELIVERED',
 ]
 
-export const PROJECT_TYPES: ProjectType[] = ['INTERIOR', 'BRANDING', 'SOCIAL', 'WEB']
+export const PROJECT_TYPES: ProjectType[] = ['ARCHITECTURE', 'INTERIOR', 'BRANDING']
 
 export const STATUS_LABEL: Record<ProjectStatus, string> = {
   BRIEF: 'Brief',
@@ -21,10 +21,9 @@ export const STATUS_LABEL: Record<ProjectStatus, string> = {
 }
 
 export const TYPE_LABEL: Record<ProjectType, string> = {
+  ARCHITECTURE: 'Architecture',
   INTERIOR: 'Interior',
   BRANDING: 'Branding',
-  SOCIAL: 'Social',
-  WEB: 'Web',
 }
 
 const STATUS_STYLE: Record<ProjectStatus, string> = {
@@ -37,10 +36,9 @@ const STATUS_STYLE: Record<ProjectStatus, string> = {
 }
 
 const TYPE_STYLE: Record<ProjectType, string> = {
+  ARCHITECTURE: 'bg-[#E7EEF7] text-[#3B6CA8]',
   INTERIOR: 'bg-[#F1EFE8] text-[#6B6858]',
   BRANDING: 'bg-[#F1EFE8] text-[#6B6858]',
-  SOCIAL: 'bg-[#F1EFE8] text-[#6B6858]',
-  WEB: 'bg-[#F1EFE8] text-[#6B6858]',
 }
 
 export function ProjectStatusBadge({ status }: { status: ProjectStatus }) {

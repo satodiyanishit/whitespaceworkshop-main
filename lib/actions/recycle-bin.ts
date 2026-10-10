@@ -14,7 +14,7 @@ import { requireRole } from '@/lib/auth'
  * Super Admin only, in every function here.
  */
 
-export type DeletedKind = 'task' | 'todo' | 'client'
+export type DeletedKind = 'task' | 'todo' | 'client' | 'quotation' | 'project' | 'service'
 
 export type DeletedItem = {
   kind: DeletedKind
@@ -30,7 +30,7 @@ export type DeletedItem = {
 export async function listDeletedItems(): Promise<DeletedItem[]> {
   await requireRole(['SUPER_ADMIN'])
 
-  const [tasks, todos, clients] = await Promise.all([
+  const [tasks, todos, clients, quotations, projects, services] = await Promise.all([
     db.task.findMany({
       where: { deletedAt: { not: null } },
       include: {
@@ -49,6 +49,31 @@ export async function listDeletedItems(): Promise<DeletedItem[]> {
       orderBy: { deletedAt: 'desc' },
     }),
     db.client.findMany({
+      where: { deletedAt: { not: null } },
+      include: {
+        createdBy: { select: { name: true } },
+        deletedBy: { select: { name: true } },
+      },
+      orderBy: { deletedAt: 'desc' },
+    }),
+    db.quotation.findMany({
+      where: { deletedAt: { not: null } },
+      include: {
+        createdBy: { select: { name: true } },
+        deletedBy: { select: { name: true } },
+      },
+      orderBy: { deletedAt: 'desc' },
+    }),
+    db.project.findMany({
+      where: { deletedAt: { not: null } },
+      include: {
+        client: { select: { name: true, companyName: true } },
+        createdBy: { select: { name: true } },
+        deletedBy: { select: { name: true } },
+      },
+      orderBy: { deletedAt: 'desc' },
+    }),
+    db.service.findMany({
       where: { deletedAt: { not: null } },
       include: {
         createdBy: { select: { name: true } },
@@ -80,6 +105,34 @@ export async function listDeletedItems(): Promise<DeletedItem[]> {
       deletedByName: client.deletedBy?.name ?? 'Someone',
       ownerNames: `Added by ${client.createdBy.name}`,
     })),
+    ...projects.map((project) => ({
+      kind: 'project' as const,
+      id: project.id,
+      title: project.title,
+      context: project.client.companyName || project.client.name,
+      deletedAt: project.deletedAt!,
+      deletedByName: project.deletedBy?.name ?? 'Someone',
+      ownerNames: `Created by ${project.createdBy.name}`,
+    })),
+    ...quotations.map((quotation) => ({
+      kind: 'quotation' as const,
+      id: quotation.id,
+      title: quotation.quotationNumber,
+      context: quotation.clientName,
+      deletedAt: quotation.deletedAt!,
+      deletedByName: quotation.deletedBy?.name ?? 'Someone',
+      ownerNames: `Created by ${quotation.createdBy.name}`,
+    })),
+    ...services.map((service) => ({
+      kind: 'service' as const,
+      id: service.id,
+      title: service.name,
+      // The description reads better here than repeating "Service".
+      context: service.description?.split('\n')[0].slice(0, 60) || 'Service catalogue',
+      deletedAt: service.deletedAt!,
+      deletedByName: service.deletedBy?.name ?? 'Someone',
+      ownerNames: `Added by ${service.createdBy.name}`,
+    })),
     ...todos.map((todo) => ({
       kind: 'todo' as const,
       id: todo.id,
@@ -105,7 +158,13 @@ export async function restoreItem(kind: DeletedKind, id: string) {
       ? await db.task.updateMany({ where, data })
       : kind === 'todo'
         ? await db.todo.updateMany({ where, data })
-        : await db.client.updateMany({ where, data })
+        : kind === 'quotation'
+          ? await db.quotation.updateMany({ where, data })
+          : kind === 'project'
+            ? await db.project.updateMany({ where, data })
+            : kind === 'service'
+              ? await db.service.updateMany({ where, data })
+              : await db.client.updateMany({ where, data })
 
   if (count === 0) {
     return { success: false as const, error: 'That item is no longer in the recycle bin.' }
@@ -128,7 +187,13 @@ export async function purgeItem(kind: DeletedKind, id: string) {
       ? await db.task.deleteMany({ where })
       : kind === 'todo'
         ? await db.todo.deleteMany({ where })
-        : await db.client.deleteMany({ where })
+        : kind === 'quotation'
+          ? await db.quotation.deleteMany({ where })
+          : kind === 'project'
+            ? await db.project.deleteMany({ where })
+            : kind === 'service'
+              ? await db.service.deleteMany({ where })
+              : await db.client.deleteMany({ where })
 
   if (count === 0) {
     return { success: false as const, error: 'That item is no longer in the recycle bin.' }
@@ -142,20 +207,37 @@ export async function purgeItem(kind: DeletedKind, id: string) {
 export async function emptyRecycleBin() {
   await requireRole(['SUPER_ADMIN'])
 
-  const [tasks, todos, clients] = await db.$transaction([
+  const [tasks, todos, quotations, projects, services, clients] = await db.$transaction([
     db.task.deleteMany({ where: { deletedAt: { not: null } } }),
     db.todo.deleteMany({ where: { deletedAt: { not: null } } }),
+    db.quotation.deleteMany({ where: { deletedAt: { not: null } } }),
+    db.project.deleteMany({ where: { deletedAt: { not: null } } }),
+    db.service.deleteMany({ where: { deletedAt: { not: null } } }),
     db.client.deleteMany({ where: { deletedAt: { not: null } } }),
   ])
 
-  for (const kind of ['task', 'todo', 'client'] as const) revalidateAfterChange(kind)
-  return { success: true as const, removed: tasks.count + todos.count + clients.count }
+  for (const kind of ['task', 'todo', 'quotation', 'project', 'service', 'client'] as const) {
+    revalidateAfterChange(kind)
+  }
+  return {
+    success: true as const,
+    removed:
+      tasks.count +
+      todos.count +
+      quotations.count +
+      projects.count +
+      services.count +
+      clients.count,
+  }
 }
 
 const PATHS: Record<DeletedKind, string> = {
   task: '/dashboard/tasks',
   todo: '/dashboard/todos',
   client: '/dashboard/clients',
+  quotation: '/dashboard/quotations',
+  project: '/dashboard/projects',
+  service: '/dashboard/services',
 }
 
 function revalidateAfterChange(kind: DeletedKind) {

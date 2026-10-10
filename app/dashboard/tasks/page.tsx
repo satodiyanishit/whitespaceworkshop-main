@@ -7,27 +7,51 @@ import { TaskBoard } from '@/components/modules/tasks/task-board'
 export default async function TasksPage({
   searchParams,
 }: {
-  searchParams: Promise<{ project?: string; mine?: string }>
+  searchParams: Promise<{ type?: string; mine?: string; sort?: string; assignee?: string }>
 }) {
-  const { project, mine } = await searchParams
+  const { type, mine, sort, assignee } = await searchParams
   const session = await auth()
   const userId = session!.user.id
+  // An Employee's board is their own tasks, so filtering it by someone else
+  // could only ever come back empty — they don't get that control.
+  const isEmployee = session?.user?.role === 'EMPLOYEE'
   // Everyone can assign work; only Admins and above can delete a task.
   const canAssign = true
-  const canDelete = session?.user?.role !== 'EMPLOYEE'
+  const canDelete = !isEmployee
 
-  // Projects double as the filter list and the create form's picker, and are
-  // already scoped — an Employee only ever sees their own assignments.
+  // Projects feed the create form's picker.
   const projects = await listProjects()
-  const activeProject = projects.some((p) => p.id === project) ? project : undefined
+  const assignableUsers = await listAssignableUsers()
   const onlyMine = mine === '1'
 
-  const tasks = await listTasks({
-    projectId: activeProject,
-    assigneeId: onlyMine ? userId : undefined,
-  })
+  const TYPES = ['ARCHITECTURE', 'INTERIOR', 'BRANDING'] as const
+  const activeType = TYPES.includes(type as (typeof TYPES)[number])
+    ? (type as (typeof TYPES)[number])
+    : undefined
+  const order = sort === 'priority' || sort === 'assignee' ? sort : 'created'
 
-  const assignableUsers = await listAssignableUsers()
+  // An id only counts if it's someone on the team — anything else in the URL
+  // is ignored rather than passed through to the query.
+  const activeAssignee =
+    assignee === 'unassigned'
+      ? 'unassigned'
+      : assignableUsers.some((u) => u.id === assignee)
+        ? assignee!
+        : null
+
+  const tasks = await listTasks({
+    projectType: activeType,
+    // "Only mine" is the same filter pointed at yourself, so one wins: the
+    // explicit pick, since that's the control the user just used.
+    assigneeId:
+      activeAssignee && activeAssignee !== 'unassigned'
+        ? activeAssignee
+        : onlyMine
+          ? userId
+          : undefined,
+    unassigned: activeAssignee === 'unassigned',
+    sort: order,
+  })
   // Retired services stay out of the picker but remain on existing tasks.
   const services = await listServices({ activeOnly: true })
 
@@ -46,8 +70,11 @@ export default async function TasksPage({
         canAssign={canAssign}
         canDelete={canDelete}
         currentUserId={userId}
-        activeProjectId={activeProject ?? null}
+        activeType={activeType ?? null}
         onlyMine={onlyMine}
+        sort={order}
+        activeAssignee={activeAssignee}
+        showAssigneeFilter={!isEmployee}
         assignableUsers={assignableUsers}
         services={services.map((s) => ({ id: s.id, name: s.name, description: s.description }))}
         projects={projects.map((p) => ({
@@ -60,7 +87,6 @@ export default async function TasksPage({
           title: t.title,
           status: t.status,
           priority: t.priority,
-          progressPercent: t.progressPercent,
           dueDate: t.dueDate,
           projectId: t.projectId,
           projectTitle: t.project.title,

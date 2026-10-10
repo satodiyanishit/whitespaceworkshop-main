@@ -204,31 +204,6 @@ export function DeadlinesWidget({ data }: { data: DashboardData }) {
   )
 }
 
-/* ----------------------------------------------------------------- leads -- */
-
-export function LeadsWidget({ data }: { data: DashboardData }) {
-  if (data.recentLeads.length === 0) return <Empty label="No leads captured yet." />
-
-  const tone = { NEW: 'accent', CONTACTED: 'neutral', QUOTATION: 'neutral', WON: 'good', LOST: 'warn' } as const
-
-  return (
-    <ul className="divide-y divide-[#F1EFE8]">
-      {data.recentLeads.map((l) => (
-        <li key={l.id} className="flex items-center gap-3 py-2.5">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm text-[#26251F]">{l.name}</p>
-            <p className="truncate text-xs text-[#8A8778]">{l.service}</p>
-          </div>
-          {l.budget !== null && (
-            <span className="shrink-0 text-xs tabular-nums text-[#8A8778]">{inr(l.budget)}</span>
-          )}
-          <StatusPill tone={tone[l.status]}>{l.status.toLowerCase()}</StatusPill>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
 /* -------------------------------------------------------------- activity -- */
 
 export function ActivityWidget({ data }: { data: DashboardData }) {

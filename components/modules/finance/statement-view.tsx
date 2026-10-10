@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Download, Printer, Search } from 'lucide-react'
 import { formatDate, inr, inrExact } from '@/lib/format'
 import type { FinanceFormOptions } from './money-form'
+import { SearchableSelect } from '@/components/ui/searchable-select'
 
 type Row = {
   id: string
@@ -113,18 +114,24 @@ export function StatementView({
       {/* Filters */}
       <div className="space-y-3 rounded-xl border border-[#E8E5DC] bg-white p-4 print:hidden">
         <div className="flex flex-wrap items-center gap-2">
-          <select value={filters.account} onChange={(e) => setFilter('account', e.target.value)} className={field} aria-label="Account">
-            <option value="">All accounts</option>
-            {options.accounts.map((a) => (
-              <option key={a.id} value={a.id}>{a.name}</option>
-            ))}
-          </select>
+          <div className="w-44">
+            <SearchableSelect
+              value={filters.account}
+              onChange={(v) => setFilter('account', v)}
+              ariaLabel="Account"
+              emptyLabel="All accounts"
+              options={options.accounts.map((a) => ({ value: a.id, label: a.name }))}
+            />
+          </div>
 
-          <select value={filters.range} onChange={(e) => setFilter('range', e.target.value)} className={field} aria-label="Period">
-            {RANGES.map((r) => (
-              <option key={r.value} value={r.value}>{r.label}</option>
-            ))}
-          </select>
+          <div className="w-40">
+            <SearchableSelect
+              value={filters.range}
+              onChange={(v) => setFilter('range', v)}
+              ariaLabel="Period"
+              options={RANGES.map((r) => ({ value: r.value, label: r.label }))}
+            />
+          </div>
 
           {filters.range === 'custom' && (
             <>
@@ -133,40 +140,48 @@ export function StatementView({
             </>
           )}
 
-          <select value={filters.type} onChange={(e) => setFilter('type', e.target.value)} className={field} aria-label="Transaction type">
-            <option value="">All types</option>
-            {TYPES.map((t) => (
-              <option key={t.value} value={t.value}>{t.label}</option>
-            ))}
-          </select>
+          <div className="w-40">
+            <SearchableSelect
+              value={filters.type}
+              onChange={(v) => setFilter('type', v)}
+              ariaLabel="Transaction type"
+              emptyLabel="All types"
+              options={TYPES.map((t) => ({ value: t.value, label: t.label }))}
+            />
+          </div>
 
-          <select value={filters.category} onChange={(e) => setFilter('category', e.target.value)} className={field} aria-label="Category">
-            <option value="">All categories</option>
-            <optgroup label="Income">
-              {options.incomeCategories.map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-            </optgroup>
-            <optgroup label="Expense">
-              {options.expenseCategories.map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-            </optgroup>
-          </select>
+          <div className="w-44">
+            <SearchableSelect
+              value={filters.category}
+              onChange={(v) => setFilter('category', v)}
+              ariaLabel="Category"
+              emptyLabel="All categories"
+              options={[
+                ...options.incomeCategories.map((c) => ({ value: c.id, label: c.name, group: 'Income' })),
+                ...options.expenseCategories.map((c) => ({ value: c.id, label: c.name, group: 'Expense' })),
+              ]}
+            />
+          </div>
 
-          <select value={filters.client} onChange={(e) => setFilter('client', e.target.value)} className={field} aria-label="Client">
-            <option value="">All clients</option>
-            {options.clients.map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-          </select>
+          <div className="w-44">
+            <SearchableSelect
+              value={filters.client}
+              onChange={(v) => setFilter('client', v)}
+              ariaLabel="Client"
+              emptyLabel="All clients"
+              options={options.clients.map((c) => ({ value: c.id, label: c.name }))}
+            />
+          </div>
 
-          <select value={filters.project} onChange={(e) => setFilter('project', e.target.value)} className={field} aria-label="Project">
-            <option value="">All projects</option>
-            {options.projects.map((p) => (
-              <option key={p.id} value={p.id}>{p.title}</option>
-            ))}
-          </select>
+          <div className="w-44">
+            <SearchableSelect
+              value={filters.project}
+              onChange={(v) => setFilter('project', v)}
+              ariaLabel="Project"
+              emptyLabel="All projects"
+              options={options.projects.map((p) => ({ value: p.id, label: p.title }))}
+            />
+          </div>
 
           <div className="relative">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8A8778]" />

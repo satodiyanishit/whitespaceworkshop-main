@@ -1,8 +1,16 @@
 import { listTodos } from '@/lib/actions/todos'
 import { TodoList } from '@/components/modules/todos/todo-list'
 
-export default async function TodosPage() {
-  const todos = await listTodos()
+export default async function TodosPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ sort?: string }>
+}) {
+  const { sort } = await searchParams
+  const order = sort === 'priority' ? 'priority' : 'deadline'
+  // Everyone's list is their own, so priority and the sort are open to all
+  // three roles — there is nothing here one user could learn about another.
+  const todos = await listTodos(order)
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -14,11 +22,14 @@ export default async function TodosPage() {
       </div>
 
       <TodoList
+        sort={order}
         todos={todos.map((t) => ({
           id: t.id,
           name: t.name,
           description: t.description,
           deadline: t.deadline,
+          hasTime: t.hasTime,
+          priority: t.priority,
           isDone: t.isDone,
           createdAt: t.createdAt,
         }))}

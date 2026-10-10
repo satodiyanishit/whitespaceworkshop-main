@@ -18,8 +18,9 @@ export async function getDashboardData() {
   const userId = session.user.id
   const isEmployee = session.user.role === 'EMPLOYEE'
 
-  // Projects are shared with everyone; only tasks stay personal.
-  const projectScope = {}
+  // Projects are shared with everyone; only tasks stay personal. Deleted
+  // projects sit in the recycle bin and count for nothing.
+  const projectScope = { deletedAt: null }
   // Deleted tasks sit in the recycle bin and count for nothing.
   const taskScope = isEmployee
     ? { deletedAt: null, assignees: { some: { userId } } }
@@ -36,7 +37,6 @@ export async function getDashboardData() {
     myTasks,
     recentProjects,
     upcomingDeadlines,
-    recentLeads,
   ] = await Promise.all([
     db.project.count({
       where: { ...projectScope, status: { not: 'DELIVERED' } },
@@ -77,18 +77,6 @@ export async function getDashboardData() {
       take: 5,
     }),
 
-    db.lead.findMany({
-      orderBy: { createdAt: 'desc' },
-      take: 5,
-      select: {
-        id: true,
-        name: true,
-        service: true,
-        status: true,
-        budget: true,
-        createdAt: true,
-      },
-    }),
   ])
 
   // Done-task counts per project, so the project widget can show progress.
@@ -149,14 +137,6 @@ export async function getDashboardData() {
           : Number(p.projectValue),
     })),
     upcomingDeadlines,
-    recentLeads: recentLeads.map((l) => ({
-      id: l.id,
-      name: l.name,
-      service: l.service,
-      status: l.status,
-      createdAt: l.createdAt,
-      budget: l.budget === null ? null : Number(l.budget),
-    })),
     recentActivity,
   }
 }

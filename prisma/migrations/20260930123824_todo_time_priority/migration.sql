@@ -1,0 +1,4 @@
+-- AlterTable
+ALTER TABLE `Todo` ADD COLUMN `hasTime` BOOLEAN NOT NULL DEFAULT false,
+    ADD COLUMN `priority` ENUM('LOW', 'MEDIUM', 'HIGH') NOT NULL DEFAULT 'MEDIUM';
+

@@ -40,9 +40,7 @@ export default async function ProjectDetailPage({
           title: project.title,
           type: project.type,
           status: project.status,
-          projectValue: project.projectValue === null ? null : Number(project.projectValue),
           startDate: project.startDate,
-          deadline: project.deadline,
           createdAt: project.createdAt,
           createdByName: project.createdBy.name,
           client: {
@@ -63,18 +61,8 @@ export default async function ProjectDetailPage({
             title: t.title,
             status: t.status,
             priority: t.priority,
-            progressPercent: t.progressPercent,
             dueDate: t.dueDate,
             assignees: t.assignees.map((a) => ({ id: a.user.id, name: a.user.name })),
-          })),
-          files: project.files.map((f) => ({
-            id: f.id,
-            fileUrl: f.fileUrl,
-            fileType: f.fileType,
-            version: f.version,
-            approvalStatus: f.approvalStatus,
-            createdAt: f.createdAt,
-            uploadedByName: f.uploadedBy.name,
           })),
           revisions: project.revisions.map((r) => ({
             id: r.id,

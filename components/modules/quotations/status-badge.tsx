@@ -1,23 +1,23 @@
 import type { QuotationStatus } from '@prisma/client'
 
-const STYLES: Record<QuotationStatus, string> = {
-  DRAFT: 'bg-[#F1EFE8] text-[#6B6858]',
-  SENT: 'bg-[#EAF0F7] text-[#3B6CA8]',
+export const QUOTATION_STATUS_STYLE: Record<QuotationStatus, string> = {
+  REMINDER: 'bg-[#FBF1E1] text-[#A87A2E]',
   ACCEPTED: 'bg-[#E8F1EA] text-[#3F7A50]',
-  REJECTED: 'bg-[#FBEAE6] text-[#C1443B]',
+  NOT_ACCEPTED: 'bg-[#FBEAE6] text-[#C1443B]',
 }
 
-const LABELS: Record<QuotationStatus, string> = {
-  DRAFT: 'Draft',
-  SENT: 'Sent',
+export const QUOTATION_STATUS_LABEL: Record<QuotationStatus, string> = {
+  REMINDER: 'Reminder',
   ACCEPTED: 'Accepted',
-  REJECTED: 'Rejected',
+  NOT_ACCEPTED: 'Not accepted',
 }
+
+export const QUOTATION_STATUSES: QuotationStatus[] = ['REMINDER', 'ACCEPTED', 'NOT_ACCEPTED']
 
 export function StatusBadge({ status }: { status: QuotationStatus }) {
   return (
-    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${STYLES[status]}`}>
-      {LABELS[status]}
+    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${QUOTATION_STATUS_STYLE[status]}`}>
+      {QUOTATION_STATUS_LABEL[status]}
     </span>
   )
 }

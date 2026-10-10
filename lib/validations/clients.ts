@@ -116,7 +116,7 @@ export async function getClientDetail(clientId: string) {
   if (!client) return null
 
   const projects = await db.project.findMany({
-    where: { clientId },
+    where: { clientId, deletedAt: null },
     orderBy: { createdAt: 'desc' },
   })
 

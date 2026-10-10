@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-const projectTypeEnum = z.enum(['INTERIOR', 'BRANDING', 'SOCIAL', 'WEB'])
+const projectTypeEnum = z.enum(['ARCHITECTURE', 'INTERIOR', 'BRANDING'])
 const projectStatusEnum = z.enum([
   'BRIEF',
   'CONCEPT',
@@ -28,10 +28,10 @@ export const createProjectSchema = z.object({
 
 export const updateProjectSchema = z.object({
   id: z.string(),
-  title: z.string().min(2).optional(),
-  projectValue: z.number().positive().optional(),
+  title: z.string().min(2, 'Give the project a title').optional(),
+  clientId: z.string().min(1).optional(),
+  type: projectTypeEnum.optional(),
   startDate: z.coerce.date().optional(),
-  deadline: z.coerce.date().optional(),
 })
 
 export const updateProjectStatusSchema = z.object({

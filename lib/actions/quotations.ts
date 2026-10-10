@@ -3,19 +3,18 @@
 import { revalidatePath } from 'next/cache'
 import { db } from '@/lib/db'
 import { requireRole } from '@/lib/auth'
-import { seedTasksForProject } from '@/lib/actions/tasks'
 import { logActivity } from '@/lib/actions/activity'
 import {
   createQuotationSchema,
   updateQuotationSchema,
   addQuotationItemSchema,
   updateQuotationItemSchema,
-  acceptQuotationSchema,
+  setQuotationStatusSchema,
   type CreateQuotationInput,
   type UpdateQuotationInput,
   type AddQuotationItemInput,
   type UpdateQuotationItemInput,
-  type AcceptQuotationInput,
+  type SetQuotationStatusInput,
 } from '@/lib/validations/quotation'
 
 async function generateQuotationNumber() {
@@ -205,101 +204,63 @@ export async function updateQuotation(input: UpdateQuotationInput) {
   return { success: true as const, quotation }
 }
 
-export async function sendQuotation(quotationId: string) {
-  await requireRole(['SUPER_ADMIN', 'ADMIN'])
-
-  const quotation = await db.quotation.update({
-    where: { id: quotationId },
-    data: { status: 'SENT' },
-  })
-
-  revalidatePath('/dashboard/quotations')
-  return { success: true as const, quotation }
-}
-
-export async function rejectQuotation(quotationId: string) {
-  await requireRole(['SUPER_ADMIN', 'ADMIN'])
-
-  const quotation = await db.quotation.update({
-    where: { id: quotationId },
-    data: { status: 'REJECTED' },
-  })
-
-  revalidatePath('/dashboard/quotations')
-  return { success: true as const, quotation }
-}
-
 /**
- * The one action with a side effect on another table: accepting a
- * quotation marks it ACCEPTED and creates the Project it funds, with
- * projectValue set from the quotation total. A quotation only carries a
- * typed name, so the user picks the client (created by hand on the Clients
- * page) the project belongs to; the quotation is linked to that client too.
- * Optionally seeds that
- * project's tasks from its type's template when asked. Both the status
- * change and project creation happen in one transaction so a quotation can
- * never end up ACCEPTED without its project existing.
+ * Sets where a quotation stands: waiting on the client (reminder), agreed,
+ * or turned down. Set straight from the list or the quotation itself.
  */
-export async function acceptQuotation(input: AcceptQuotationInput) {
+export async function setQuotationStatus(input: SetQuotationStatusInput) {
   const session = await requireRole(['SUPER_ADMIN', 'ADMIN'])
 
-  const parsed = acceptQuotationSchema.safeParse(input)
+  const parsed = setQuotationStatusSchema.safeParse(input)
   if (!parsed.success) {
     return { success: false as const, error: parsed.error.issues[0].message }
   }
 
-  const { quotationId, clientId, projectTitle, projectType, deadline, seedTasks } = parsed.data
-
-  const quotation = await db.quotation.findUnique({ where: { id: quotationId } })
-  if (!quotation) {
-    return { success: false as const, error: 'Quotation not found' }
-  }
-  if (quotation.status === 'ACCEPTED') {
-    return { success: false as const, error: 'This quotation was already accepted' }
-  }
-  const client = await db.client.findUnique({ where: { id: clientId }, select: { id: true } })
-  if (!client) {
-    return { success: false as const, error: 'That client no longer exists — refresh and choose again.' }
-  }
-
-  const project = await db.$transaction(async (tx) => {
-    await tx.quotation.update({
-      where: { id: quotationId },
-      data: { status: 'ACCEPTED', clientId },
-    })
-
-    return tx.project.create({
-      data: {
-        clientId,
-        quotationId: quotation.id,
-        title: projectTitle,
-        type: projectType,
-        projectValue: quotation.totalAmount,
-        deadline,
-        createdById: session.user.id,
-      },
-    })
+  const { count } = await db.quotation.updateMany({
+    where: { id: parsed.data.id, deletedAt: null },
+    data: { status: parsed.data.status },
   })
-
-  if (seedTasks) {
-    await seedTasksForProject(project.id, project.type)
+  if (count === 0) {
+    return { success: false as const, error: 'That quotation no longer exists — refresh the page.' }
   }
-  await logActivity(session.user.id, 'accepted quotation', 'quotation', quotation.id, {
-    projectId: project.id,
+
+  await logActivity(session.user.id, 'set quotation status', 'quotation', parsed.data.id, {
+    status: parsed.data.status,
   })
 
   revalidatePath('/dashboard/quotations')
-  revalidatePath('/dashboard/projects')
-  return { success: true as const, project }
+  revalidatePath(`/dashboard/quotations/${parsed.data.id}`)
+  return { success: true as const }
+}
+
+/** Moves a quotation to the recycle bin; a Super Admin can restore it. */
+export async function deleteQuotation(quotationId: string) {
+  const session = await requireRole(['SUPER_ADMIN', 'ADMIN'])
+
+  const { count } = await db.quotation.updateMany({
+    where: { id: quotationId, deletedAt: null },
+    data: { deletedAt: new Date(), deletedById: session.user.id },
+  })
+  if (count === 0) {
+    return { success: false as const, error: 'That quotation has already been deleted.' }
+  }
+
+  await logActivity(session.user.id, 'deleted quotation', 'quotation', quotationId)
+
+  revalidatePath('/dashboard/quotations')
+  return { success: true as const }
 }
 
 export async function listQuotations(filters?: {
-  status?: 'DRAFT' | 'SENT' | 'ACCEPTED' | 'REJECTED'
+  status?: 'REMINDER' | 'ACCEPTED' | 'NOT_ACCEPTED'
 }) {
   await requireRole(['SUPER_ADMIN', 'ADMIN'])
 
   return db.quotation.findMany({
-    where: filters?.status ? { status: filters.status } : undefined,
+    where: {
+      deletedAt: null,
+      ...(filters?.status ? { status: filters.status } : {}),
+    },
     include: { items: true },
     orderBy: { createdAt: 'desc' },
   })
@@ -308,8 +269,8 @@ export async function listQuotations(filters?: {
 export async function getQuotationDetail(quotationId: string) {
   await requireRole(['SUPER_ADMIN', 'ADMIN'])
 
-  const quotation = await db.quotation.findUnique({
-    where: { id: quotationId },
+  const quotation = await db.quotation.findFirst({
+    where: { id: quotationId, deletedAt: null },
     include: {
       client: { select: { id: true, name: true, companyName: true } },
       items: { orderBy: { id: 'asc' }, include: { service: { select: { name: true } } } },

@@ -10,7 +10,6 @@ import {
   MyTasksWidget,
   ProjectsWidget,
   DeadlinesWidget,
-  LeadsWidget,
   ActivityWidget,
 } from './widgets'
 
@@ -20,7 +19,6 @@ type WidgetId =
   | 'my-tasks'
   | 'projects'
   | 'deadlines'
-  | 'leads'
   | 'activity'
 
 type WidgetDef = {
@@ -42,7 +40,6 @@ const WIDGETS: WidgetDef[] = [
   { id: 'my-tasks', title: 'My tasks', span: 2, href: '/dashboard/tasks', render: (d) => <MyTasksWidget data={d} /> },
   { id: 'deadlines', title: 'Due this week', span: 2, href: '/dashboard/projects', render: (d) => <DeadlinesWidget data={d} /> },
   { id: 'projects', title: 'Active projects', span: 4, href: '/dashboard/projects', render: (d) => <ProjectsWidget data={d} /> },
-  { id: 'leads', title: 'Recent leads', span: 3, href: '/dashboard/leads', render: (d) => <LeadsWidget data={d} /> },
   { id: 'activity', title: 'Recent activity', span: 3, href: '/dashboard/activity', superAdminOnly: true, render: (d) => <ActivityWidget data={d} /> },
 ]
 

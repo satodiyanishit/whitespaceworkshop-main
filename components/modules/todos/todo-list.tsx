@@ -2,18 +2,39 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, ListTodo, CalendarClock, Trash2, Check } from 'lucide-react'
+import { Plus, ListTodo, CalendarClock, Trash2, Check, Pencil } from 'lucide-react'
 import { setTodoDone, deleteTodo } from '@/lib/actions/todos'
 import { formatDate } from '@/lib/format'
-import { TodoForm } from './todo-form'
+import { TodoForm, type TodoDraft } from './todo-form'
+import type { Priority } from '@prisma/client'
+import { SearchableSelect } from '@/components/ui/searchable-select'
 
 type Todo = {
   id: string
   name: string
   description: string | null
   deadline: Date | string
+  hasTime: boolean
+  priority: Priority
   isDone: boolean
   createdAt: Date | string
+}
+
+const PRIORITY_STYLE: Record<Priority, string> = {
+  HIGH: 'bg-[#FBEAE6] text-[#C1443B]',
+  MEDIUM: 'bg-[#FBF1E1] text-[#A87A2E]',
+  LOW: 'bg-[#F1EFE8] text-[#6B6858]',
+}
+
+const PRIORITY_LABEL: Record<Priority, string> = { HIGH: 'High', MEDIUM: 'Medium', LOW: 'Low' }
+
+/** "2:30 pm" — shown only when a time was given. */
+function formatTime(value: Date | string) {
+  return new Date(value).toLocaleTimeString('en-IN', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  })
 }
 
 const DAY = 24 * 60 * 60 * 1000
@@ -39,11 +60,18 @@ const TONE: Record<'overdue' | 'soon' | 'later', string> = {
   later: 'bg-[#F1EFE8] text-[#6B6858]',
 }
 
-export function TodoList({ todos }: { todos: Todo[] }) {
+export function TodoList({
+  todos,
+  sort,
+}: {
+  todos: Todo[]
+  sort: 'deadline' | 'priority'
+}) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [formOpen, setFormOpen] = useState(false)
+  const [editing, setEditing] = useState<TodoDraft | null>(null)
 
   const open = todos.filter((t) => !t.isDone)
   const done = todos.filter((t) => t.isDone)
@@ -107,6 +135,10 @@ export function TodoList({ todos }: { todos: Todo[] }) {
             <span className="flex items-center gap-1 tabular-nums">
               <CalendarClock className="h-3 w-3" />
               Deadline {formatDate(t.deadline)}
+              {t.hasTime && `, ${formatTime(t.deadline)}`}
+            </span>
+            <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${PRIORITY_STYLE[t.priority]}`}>
+              {PRIORITY_LABEL[t.priority]}
             </span>
             <span className="tabular-nums">Created {formatDate(t.createdAt)}</span>
           </p>
@@ -117,6 +149,25 @@ export function TodoList({ todos }: { todos: Todo[] }) {
             {due.text}
           </span>
         )}
+
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() =>
+            setEditing({
+              id: t.id,
+              name: t.name,
+              description: t.description,
+              deadline: t.deadline,
+              hasTime: t.hasTime,
+              priority: t.priority,
+            })
+          }
+          aria-label={`Edit ${t.name}`}
+          className="shrink-0 rounded p-1 text-[#C9C6B8] opacity-0 transition group-hover:opacity-100 hover:bg-[#FAF9F6] hover:text-[#C1502E] focus:opacity-100 disabled:opacity-40"
+        >
+          <Pencil className="h-3.5 w-3.5" />
+        </button>
 
         <button
           type="button"
@@ -133,7 +184,20 @@ export function TodoList({ todos }: { todos: Todo[] }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <label htmlFor="todo-sort" className="text-xs text-[#8A8778]">Sort by</label>
+          <SearchableSelect
+            id="todo-sort"
+            value={sort}
+            onChange={(v) => router.push(`/dashboard/todos?sort=${v}`)}
+            options={[
+              { value: 'deadline', label: 'Deadline' },
+              { value: 'priority', label: 'Priority' },
+            ]}
+            className="w-40"
+          />
+        </div>
         <button
           type="button"
           onClick={() => setFormOpen(true)}
@@ -185,6 +249,8 @@ export function TodoList({ todos }: { todos: Todo[] }) {
       )}
 
       {formOpen && <TodoForm onClose={() => setFormOpen(false)} />}
+
+      {editing && <TodoForm initial={editing} onClose={() => setEditing(null)} />}
     </div>
   )
 }

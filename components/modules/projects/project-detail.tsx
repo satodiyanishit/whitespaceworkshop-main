@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import {
-  Building2, FileText, UserPlus, X, Plus, Clock, Wallet, CalendarDays, Trash2,
+  Building2, FileText, Plus, CalendarDays, Trash2, UserPlus,
   CheckCircle2, Paperclip, RefreshCw, ExternalLink, UserRound,
 } from 'lucide-react'
 import type {
@@ -13,6 +13,7 @@ import type {
 import { updateProjectStatus, assignUserToProject, removeAssignee } from '@/lib/actions/projects'
 import { createTask, updateTaskStatus, setTaskAssignees, deleteTask } from '@/lib/actions/tasks'
 import { AssigneePicker } from '@/components/modules/tasks/assignee-picker'
+import { SearchableSelect } from '@/components/ui/searchable-select'
 import { inr, formatDate } from '@/lib/format'
 import {
   ProjectStatusBadge, ProjectTypeBadge, PROJECT_STATUSES, STATUS_LABEL,
@@ -24,9 +25,7 @@ type Detail = {
   title: string
   type: ProjectType
   status: ProjectStatus
-  projectValue: number | null
   startDate: Date | string | null
-  deadline: Date | string | null
   createdAt: Date | string
   createdByName: string
   client: {
@@ -37,12 +36,8 @@ type Detail = {
   assignees: { userId: string; name: string; role: Role }[]
   tasks: {
     id: string; title: string; status: TaskStatus; priority: Priority
-    progressPercent: number; dueDate: Date | string | null
+    dueDate: Date | string | null
     assignees: { id: string; name: string }[]
-  }[]
-  files: {
-    id: string; fileUrl: string; fileType: string | null; version: number
-    approvalStatus: ApprovalStatus; createdAt: Date | string; uploadedByName: string
   }[]
   revisions: { id: string; itemType: string; revisionNumber: number; revisionLimit: number }[]
   approvals: {
@@ -84,7 +79,8 @@ export function ProjectDetailView({
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [newTask, setNewTask] = useState('')
-  const [assigneeToAdd, setAssigneeToAdd] = useState('')
+  // Every new task needs someone on it, here as much as on the Tasks board.
+  const [newTaskAssignees, setNewTaskAssignees] = useState<string[]>([])
 
   function run(fn: () => Promise<{ success: boolean; error?: string }>) {
     setError(null)
@@ -103,14 +99,7 @@ export function ProjectDetailView({
 
   const done = project.tasks.filter((t) => t.status === 'DONE').length
   const pct = project.tasks.length === 0 ? 0 : Math.round((done / project.tasks.length) * 100)
-  const overdue =
-    project.deadline && project.status !== 'DELIVERED'
-      ? new Date(project.deadline) < new Date()
-      : false
 
-  const unassigned = assignableUsers.filter(
-    (u) => !project.assignees.some((a) => a.userId === u.id)
-  )
 
   return (
     <div className="space-y-4">
@@ -168,28 +157,12 @@ export function ProjectDetailView({
         </div>
 
         {/* Meta */}
-        <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-[#F1EFE8] pt-4 sm:grid-cols-4">
-          <div>
-            <dt className="flex items-center gap-1.5 text-xs text-[#8A8778]">
-              <Wallet className="h-3 w-3" /> Value
-            </dt>
-            <dd className="mt-0.5 text-sm font-medium tabular-nums text-[#26251F]">
-              {project.projectValue === null ? '—' : inr(project.projectValue)}
-            </dd>
-          </div>
+        <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-[#F1EFE8] pt-4">
           <div>
             <dt className="flex items-center gap-1.5 text-xs text-[#8A8778]">
               <CalendarDays className="h-3 w-3" /> Start
             </dt>
             <dd className="mt-0.5 text-sm text-[#26251F]">{formatDate(project.startDate)}</dd>
-          </div>
-          <div>
-            <dt className="flex items-center gap-1.5 text-xs text-[#8A8778]">
-              <Clock className="h-3 w-3" /> Deadline
-            </dt>
-            <dd className={`mt-0.5 text-sm ${overdue ? 'font-medium text-[#C1443B]' : 'text-[#26251F]'}`}>
-              {formatDate(project.deadline)}
-            </dd>
           </div>
           <div>
             <dt className="flex items-center gap-1.5 text-xs text-[#8A8778]">
@@ -284,19 +257,14 @@ export function ProjectDetailView({
                   />
 
                   {canEditTask ? (
-                    <select
+                    <SearchableSelect
                       value={t.status}
                       disabled={pending}
-                      onChange={(e) =>
-                        run(() => updateTaskStatus({ id: t.id, status: e.target.value as TaskStatus }))
-                      }
-                      aria-label={`Status of ${t.title}`}
-                      className={`${field} py-1 text-xs`}
-                    >
-                      {TASK_STATUSES.map((s) => (
-                        <option key={s} value={s}>{TASK_STATUS_LABEL[s]}</option>
-                      ))}
-                    </select>
+                      ariaLabel={`Status of ${t.title}`}
+                      onChange={(v) => run(() => updateTaskStatus({ id: t.id, status: v as TaskStatus }))}
+                      className="py-1 text-xs"
+                      options={TASK_STATUSES.map((s) => ({ value: s, label: TASK_STATUS_LABEL[s] }))}
+                    />
                   ) : (
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${TASK_STATUS_STYLE[t.status]}`}>
                       {TASK_STATUS_LABEL[t.status]}
@@ -328,13 +296,20 @@ export function ProjectDetailView({
             onSubmit={(e) => {
               e.preventDefault()
               if (!newTask.trim()) return
+              if (newTaskAssignees.length === 0) {
+                return setError('Pick at least one person to do this task.')
+              }
               run(async () => {
                 const r = await createTask({
                   projectId: project.id,
                   title: newTask.trim(),
                   priority: 'MEDIUM',
+                  assigneeIds: newTaskAssignees,
                 })
-                if (r.success) setNewTask('')
+                if (r.success) {
+                  setNewTask('')
+                  setNewTaskAssignees([])
+                }
                 return r
               })
             }}
@@ -346,6 +321,14 @@ export function ProjectDetailView({
               placeholder="Add a task…"
               className={`${field} flex-1`}
             />
+            <AssigneePicker
+              searchFrom={2}
+              selected={newTaskAssignees}
+              options={assignableUsers}
+              currentUserId={currentUserId}
+              disabled={pending}
+              onChange={setNewTaskAssignees}
+            />
             <button
               type="submit"
               disabled={pending}
@@ -355,115 +338,6 @@ export function ProjectDetailView({
               Add
             </button>
           </form>
-        )}
-      </Card>
-
-      {/* ------------------------------------------------------------ team */}
-      <Card title="Team" count={project.assignees.length}>
-        {project.assignees.length === 0 ? (
-          <p className="px-5 py-8 text-center text-xs text-[#8A8778]">Nobody assigned yet.</p>
-        ) : (
-          <ul className="divide-y divide-[#F1EFE8]">
-            {project.assignees.map((a) => (
-              <li key={a.userId} className="flex items-center gap-3 px-5 py-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#C1502E] text-xs font-medium text-white">
-                  {a.name.charAt(0).toUpperCase()}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm text-[#26251F]">{a.name}</p>
-                  <p className="text-xs text-[#8A8778]">{a.role.replace('_', ' ').toLowerCase()}</p>
-                </div>
-                {canManage && (
-                  <button
-                    type="button"
-                    disabled={pending}
-                    aria-label={`Remove ${a.name}`}
-                    onClick={() => run(() => removeAssignee(project.id, a.userId))}
-                    className="rounded p-1.5 text-[#C9C6B8] transition hover:bg-[#FBEAE6] hover:text-[#C1443B] disabled:opacity-40"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {canManage && unassigned.length > 0 && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (!assigneeToAdd) return
-              run(async () => {
-                const r = await assignUserToProject(project.id, assigneeToAdd)
-                if (r.success) setAssigneeToAdd('')
-                return r
-              })
-            }}
-            className="flex gap-2 border-t border-[#F1EFE8] px-5 py-3.5"
-          >
-            <select
-              value={assigneeToAdd}
-              onChange={(e) => setAssigneeToAdd(e.target.value)}
-              className={`${field} flex-1`}
-            >
-              <option value="">Add someone to this project…</option>
-              {unassigned.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.name} — {u.role.replace('_', ' ').toLowerCase()}
-                </option>
-              ))}
-            </select>
-            <button
-              type="submit"
-              disabled={pending || !assigneeToAdd}
-              className="flex items-center gap-1.5 rounded-lg border border-[#E8E5DC] px-3 py-2 text-sm font-medium text-[#6B6858] transition hover:border-[#C1502E]/40 hover:text-[#C1502E] disabled:opacity-60"
-            >
-              <UserPlus className="h-4 w-4" />
-              Assign
-            </button>
-          </form>
-        )}
-      </Card>
-
-      {/* ----------------------------------------------------------- files */}
-      <Card title="Design files" count={project.files.length}>
-        {project.files.length === 0 ? (
-          <p className="px-5 py-8 text-center text-xs text-[#8A8778]">
-            No files uploaded yet.
-          </p>
-        ) : (
-          <ul className="divide-y divide-[#F1EFE8]">
-            {project.files.map((f) => (
-              <li key={f.id} className="flex items-center gap-3 px-5 py-3">
-                <Paperclip className="h-4 w-4 shrink-0 text-[#C9C6B8]" />
-                <div className="min-w-0 flex-1">
-                  <a
-                    href={f.fileUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="truncate text-sm text-[#26251F] transition hover:text-[#C1502E]"
-                  >
-                    {f.fileType ?? 'File'} · v{f.version}
-                  </a>
-                  <p className="text-xs text-[#8A8778]">
-                    {f.uploadedByName} · {formatDate(f.createdAt)}
-                  </p>
-                </div>
-                <span
-                  className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                    f.approvalStatus === 'APPROVED'
-                      ? 'bg-[#E8F1EA] text-[#3F7A50]'
-                      : f.approvalStatus === 'CHANGES_REQUESTED'
-                        ? 'bg-[#FBEAE6] text-[#C1443B]'
-                        : 'bg-[#F1EFE8] text-[#6B6858]'
-                  }`}
-                >
-                  {f.approvalStatus.replace('_', ' ').toLowerCase()}
-                </span>
-              </li>
-            ))}
-          </ul>
         )}
       </Card>
 

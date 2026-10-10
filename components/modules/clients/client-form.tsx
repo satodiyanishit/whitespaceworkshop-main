@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, useTransition } from 'react'
+import { useFormDraft } from '@/lib/use-form-draft'
 import { useRouter } from 'next/navigation'
 import { X } from 'lucide-react'
 import { createClient, updateClient } from '@/lib/validations/clients'
@@ -39,12 +40,13 @@ export function ClientForm({
 
   const isEdit = Boolean(initial?.id)
 
-  const [name, setName] = useState(initial?.name ?? '')
-  const [companyName, setCompanyName] = useState(initial?.companyName ?? '')
-  const [email, setEmail] = useState(initial?.email ?? '')
-  const [phone, setPhone] = useState(initial?.phone ?? '')
-  const [address, setAddress] = useState(initial?.address ?? '')
-  const [notes, setNotes] = useState(initial?.notes ?? '')
+  const { values, update, clear } = useFormDraft(isEdit ? null : 'client:new', {
+    name: initial?.name ?? '',
+    companyName: initial?.companyName ?? '',
+    phone: initial?.phone ?? '',
+    notes: initial?.notes ?? '',
+  })
+  const { name, companyName, phone, notes } = values
 
   useEffect(() => {
     firstField.current?.focus()
@@ -68,9 +70,7 @@ export function ClientForm({
       const payload = {
         name: name.trim(),
         companyName: trimmed(companyName),
-        email: trimmed(email),
         phone: trimmed(phone),
-        address: trimmed(address),
         notes: trimmed(notes),
       }
 
@@ -82,6 +82,7 @@ export function ClientForm({
         setError(result.error)
         return
       }
+      clear()
       onClose()
       router.refresh()
     })
@@ -124,7 +125,7 @@ export function ClientForm({
                 id="cname"
                 ref={firstField}
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => update({ name: e.target.value })}
                 placeholder="Contact person"
                 className={field}
               />
@@ -134,18 +135,8 @@ export function ClientForm({
               <input
                 id="ccompany"
                 value={companyName}
-                onChange={(e) => setCompanyName(e.target.value)}
+                onChange={(e) => update({ companyName: e.target.value })}
                 placeholder="Optional"
-                className={field}
-              />
-            </div>
-            <div>
-              <label htmlFor="cemail" className={label}>Email</label>
-              <input
-                id="cemail"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
                 className={field}
               />
             </div>
@@ -154,20 +145,10 @@ export function ClientForm({
               <input
                 id="cphone"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(e) => update({ phone: e.target.value })}
                 className={field}
               />
             </div>
-          </div>
-
-          <div>
-            <label htmlFor="caddress" className={label}>Address</label>
-            <input
-              id="caddress"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              className={field}
-            />
           </div>
 
           <div>
@@ -176,7 +157,7 @@ export function ClientForm({
               id="cnotes"
               rows={3}
               value={notes}
-              onChange={(e) => setNotes(e.target.value)}
+              onChange={(e) => update({ notes: e.target.value })}
               placeholder="Referral source, preferences, anything worth remembering…"
               className={field}
             />

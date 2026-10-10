@@ -7,6 +7,8 @@ import type { Role } from '@prisma/client'
 import { createUser, updateUser } from '@/lib/actions/users'
 import { resetUserPassword } from '@/lib/actions/account'
 import { formatDate } from '@/lib/format'
+import { SearchableSelect } from '@/components/ui/searchable-select'
+import { useFormDraft } from '@/lib/use-form-draft'
 
 type Member = {
   id: string
@@ -53,10 +55,15 @@ export function TeamList({
   const [tempPassword, setTempPassword] = useState('')
   const [resetDone, setResetDone] = useState<string | null>(null)
 
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
+  // The name, email and role survive a refresh; the password deliberately
+  // does not — a password never goes into storage.
+  const { values, update, clear } = useFormDraft('team:new', {
+    name: '',
+    email: '',
+    role: 'EMPLOYEE' as Role,
+  })
+  const { name, email, role } = values
   const [password, setPassword] = useState('')
-  const [role, setRole] = useState<Role>('EMPLOYEE')
 
   const waiting = users.filter((u) => u.status === 'pending')
 
@@ -98,10 +105,8 @@ export function TeamList({
     startTransition(async () => {
       const result = await createUser({ name, email, password, role })
       if (!result.success) return setError(result.error)
-      setName('')
-      setEmail('')
+      clear()
       setPassword('')
-      setRole('EMPLOYEE')
       setAdding(false)
       router.refresh()
     })
@@ -133,11 +138,11 @@ export function TeamList({
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="tname" className={label}>Full name</label>
-              <input id="tname" value={name} onChange={(e) => setName(e.target.value)} className={formField} />
+              <input id="tname" value={name} onChange={(e) => update({ name: e.target.value })} className={formField} />
             </div>
             <div>
               <label htmlFor="temail" className={label}>Email</label>
-              <input id="temail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={formField} />
+              <input id="temail" type="email" value={email} onChange={(e) => update({ email: e.target.value })} className={formField} />
             </div>
             <div>
               <label htmlFor="tpassword" className={label}>Temporary password</label>
@@ -151,11 +156,12 @@ export function TeamList({
             </div>
             <div>
               <label htmlFor="trole" className={label}>Role</label>
-              <select id="trole" value={role} onChange={(e) => setRole(e.target.value as Role)} className={formField}>
-                {ROLES.map((r) => (
-                  <option key={r.value} value={r.value}>{r.label}</option>
-                ))}
-              </select>
+              <SearchableSelect
+                id="trole"
+                value={role}
+                onChange={(v) => update({ role: v as Role })}
+                options={ROLES.map((r) => ({ value: r.value, label: r.label, hint: r.hint }))}
+              />
             </div>
           </div>
           <p className="mt-3 text-xs text-[#8A8778]">
@@ -234,18 +240,13 @@ export function TeamList({
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <select
+                      <SearchableSelect
                         value={u.role}
                         disabled={pending || isSelf}
-                        title={isSelf ? 'You can’t change your own role' : undefined}
-                        aria-label={`Role for ${u.name}`}
-                        onChange={(e) => run(() => updateUser({ id: u.id, role: e.target.value as Role }))}
-                        className={`${field} disabled:cursor-not-allowed disabled:opacity-60`}
-                      >
-                        {ROLES.map((r) => (
-                          <option key={r.value} value={r.value}>{r.label}</option>
-                        ))}
-                      </select>
+                        ariaLabel={`Role for ${u.name}`}
+                        onChange={(v) => run(() => updateUser({ id: u.id, role: v as Role }))}
+                        options={ROLES.map((r) => ({ value: r.value, label: r.label }))}
+                      />
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-1">

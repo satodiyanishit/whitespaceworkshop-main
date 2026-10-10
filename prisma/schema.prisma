@@ -21,18 +21,17 @@ enum LeadStatus {
   LOST
 }
 
+/// A quotation is either waiting on the client (REMINDER), agreed, or not.
 enum QuotationStatus {
-  DRAFT
-  SENT
+  REMINDER
   ACCEPTED
-  REJECTED
+  NOT_ACCEPTED
 }
 
 enum ProjectType {
+  ARCHITECTURE
   INTERIOR
   BRANDING
-  SOCIAL
-  WEB
 }
 
 enum ProjectStatus {
@@ -124,8 +123,11 @@ model User {
   financeVoided      FinanceTransaction[]    @relation("FinanceTxVoidedBy")
   reconciliations    FinanceReconciliation[]
   clientsDeleted     Client[]                @relation("ClientDeletedBy")
+  quotationsDeleted  Quotation[]             @relation("QuotationDeletedBy")
+  projectsDeleted    Project[]               @relation("ProjectDeletedBy")
   tasksDeleted       Task[]                  @relation("TaskDeletedBy")
   todosDeleted       Todo[]                  @relation("TodoDeletedBy")
+  servicesDeleted    Service[]               @relation("ServiceDeletedBy")
 }
 
 model Client {
@@ -179,7 +181,7 @@ model Quotation {
   /// created) client its project belongs to.
   client          Client?         @relation(fields: [clientId], references: [id])
   clientId        String?
-  status          QuotationStatus @default(DRAFT)
+  status          QuotationStatus @default(REMINDER)
   reference       String?
   /// The date printed on the quotation. Defaults to creation, editable later.
   quotationDate   DateTime        @default(now())
@@ -191,8 +193,15 @@ model Quotation {
   createdById     String
   createdAt       DateTime        @default(now())
 
+  /// Soft delete — see Task.deletedAt.
+  deletedAt   DateTime?
+  deletedBy   User?     @relation("QuotationDeletedBy", fields: [deletedById], references: [id])
+  deletedById String?
+
   items    QuotationItem[]
   projects Project[]
+
+  @@index([deletedAt])
 }
 
 model QuotationItem {
@@ -220,8 +229,16 @@ model Service {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
+  /// Soft delete — see Task.deletedAt. A service can only be deleted once no
+  /// task or quotation line points at it; otherwise it is retired instead.
+  deletedAt   DateTime?
+  deletedBy   User?     @relation("ServiceDeletedBy", fields: [deletedById], references: [id])
+  deletedById String?
+
   tasks          Task[]
   quotationItems QuotationItem[]
+
+  @@index([deletedAt])
 }
 
 model Project {
@@ -240,12 +257,19 @@ model Project {
   deadline     DateTime?
   createdAt    DateTime      @default(now())
 
+  /// Soft delete — see Task.deletedAt.
+  deletedAt   DateTime?
+  deletedBy   User?     @relation("ProjectDeletedBy", fields: [deletedById], references: [id])
+  deletedById String?
+
   financeTransactions FinanceTransaction[]
   assignees           ProjectAssignee[]
   tasks               Task[]
   files               ProjectFile[]
   approvals           ClientApproval[]
   revisions           Revision[]
+
+  @@index([deletedAt])
 }
 
 model ProjectAssignee {
@@ -475,6 +499,9 @@ model Todo {
   name              String
   description       String?   @db.Text
   deadline          DateTime
+  /// True when a time of day was given, so the list knows to show it.
+  hasTime           Boolean   @default(false)
+  priority          Priority  @default(MEDIUM)
   isDone            Boolean   @default(false)
   completedAt       DateTime?
   /// Set once the Super Admins have been told this todo went past its

@@ -4,9 +4,9 @@ import bcrypt from 'bcryptjs'
 const db = new PrismaClient()
 
 const SEED_USERS: { name: string; email: string; role: Role }[] = [
-  { name: 'Super Admin', email: 'info@whitespaceworkshop.com', role: 'SUPER_ADMIN' },
-  { name: 'Admin', email: 'admin@whitespaceworkshop.com', role: 'ADMIN' },
-  { name: 'Employee', email: 'team@whitespaceworkshop.com', role: 'EMPLOYEE' },
+  { name: 'Shivam Khunt', email: 'info@whitespaceworkshop.com', role: 'SUPER_ADMIN' },
+  { name: 'Dhruvi Khunt', email: 'admin@whitespaceworkshop.com', role: 'ADMIN' },
+  { name: 'Dhruvi Khunt', email: 'team@whitespaceworkshop.com', role: 'EMPLOYEE' },
 ]
 
 async function main() {

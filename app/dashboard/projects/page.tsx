@@ -41,7 +41,6 @@ export default async function ProjectsPage({
 
       <ProjectList
         canManage={canManage}
-        canSeeMoney={session?.user?.role === 'SUPER_ADMIN'}
         clients={clients}
         activeType={activeType ?? null}
         activeStatus={activeStatus ?? null}
@@ -52,9 +51,7 @@ export default async function ProjectsPage({
           status: p.status,
           clientId: p.client.id,
           clientName: p.client.name,
-          deadline: p.deadline,
           startDate: p.startDate,
-          projectValue: p.projectValue === null ? null : Number(p.projectValue),
           taskCount: p._count.tasks,
           assignees: p.assignees.map((a) => ({ id: a.user.id, name: a.user.name })),
         }))}

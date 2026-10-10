@@ -8,8 +8,14 @@ export const createTaskSchema = z.object({
   projectId: z.string().min(1, 'Choose which project this task belongs to'),
   title: z.string().min(1, 'Title is required'),
   description: z.string().max(2000, 'Description is too long').optional(),
-  /** A task can be shared between several people. */
-  assigneeIds: z.array(z.string()).max(20, 'That is a lot of people').optional(),
+  /**
+   * A task can be shared between several people, and every new task needs at
+   * least one — work with nobody on it gets forgotten.
+   */
+  assigneeIds: z
+    .array(z.string())
+    .min(1, 'Pick at least one person to do this task')
+    .max(20, 'That is a lot of people'),
   serviceId: z.string().optional(),
   priority: priorityEnum.default('MEDIUM'),
   dueDate: z.coerce.date().optional(),

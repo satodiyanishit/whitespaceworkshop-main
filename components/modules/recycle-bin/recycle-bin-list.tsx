@@ -2,7 +2,16 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Building2, CheckSquare, ListTodo, RotateCcw, Trash2 } from 'lucide-react'
+import {
+  Building2,
+  CheckSquare,
+  FileText,
+  FolderKanban,
+  Layers,
+  ListTodo,
+  RotateCcw,
+  Trash2,
+} from 'lucide-react'
 import {
   restoreItem,
   purgeItem,
@@ -12,8 +21,22 @@ import {
 } from '@/lib/actions/recycle-bin'
 import { formatDateTime } from '@/lib/format'
 
-const KIND_LABEL: Record<DeletedKind, string> = { task: 'Task', todo: 'Todo', client: 'Client' }
-const KIND_ICON = { task: CheckSquare, todo: ListTodo, client: Building2 }
+const KIND_LABEL: Record<DeletedKind, string> = {
+  task: 'Task',
+  todo: 'Todo',
+  client: 'Client',
+  quotation: 'Quotation',
+  project: 'Project',
+  service: 'Service',
+}
+const KIND_ICON = {
+  task: CheckSquare,
+  todo: ListTodo,
+  client: Building2,
+  quotation: FileText,
+  project: FolderKanban,
+  service: Layers,
+}
 
 export function RecycleBinList({ items }: { items: DeletedItem[] }) {
   const router = useRouter()
@@ -95,7 +118,8 @@ export function RecycleBinList({ items }: { items: DeletedItem[] }) {
           <div>
             <p className="text-sm font-medium text-[#26251F]">The recycle bin is empty</p>
             <p className="mt-0.5 text-xs text-[#8A8778]">
-              Deleted tasks, todos and clients land here, whoever deleted them.
+              Deleted tasks, todos, clients, quotations, projects and services land here,
+              whoever deleted them.
             </p>
           </div>
         </div>

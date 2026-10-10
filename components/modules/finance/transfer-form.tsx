@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { ArrowRight, X } from 'lucide-react'
 import { addTransfer } from '@/lib/actions/finance'
 import { inr } from '@/lib/format'
+import { SearchableSelect } from '@/components/ui/searchable-select'
+import { useFormDraft } from '@/lib/use-form-draft'
 
 const field =
   'w-full rounded-lg border border-[#E8E5DC] bg-white px-3 py-2 text-sm text-[#26251F] outline-none transition focus:border-[#C1502E] focus:ring-2 focus:ring-[#C1502E]/20'
@@ -36,12 +38,16 @@ export function TransferForm({
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
 
-  const [date, setDate] = useState(today())
-  const [amount, setAmount] = useState('')
-  const [fromAccountId, setFromAccountId] = useState(accounts[0]?.id ?? '')
-  const [toAccountId, setToAccountId] = useState(accounts[1]?.id ?? '')
-  const [reference, setReference] = useState('')
-  const [notes, setNotes] = useState('')
+  // Keeps a half-filled transfer across a refresh.
+  const { values, update, clear } = useFormDraft('finance:transfer', {
+    date: today(),
+    amount: '',
+    fromAccountId: accounts[0]?.id ?? '',
+    toAccountId: accounts[1]?.id ?? '',
+    reference: '',
+    notes: '',
+  })
+  const { date, amount, fromAccountId, toAccountId, reference, notes } = values
 
   const from = accounts.find((a) => a.id === fromAccountId)
   const to = accounts.find((a) => a.id === toAccountId)
@@ -67,6 +73,7 @@ export function TransferForm({
           notes: notes.trim() || undefined,
         })
         if (!result.success) return setError(result.error)
+        clear()
         onClose()
         router.refresh()
       } catch {
@@ -104,7 +111,7 @@ export function TransferForm({
               <label htmlFor="t-date" className={label}>
                 Date <span className="text-[#C1502E]">*</span>
               </label>
-              <input id="t-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className={field} />
+              <input id="t-date" type="date" value={date} onChange={(e) => update({ date: e.target.value })} className={field} />
             </div>
             <div>
               <label htmlFor="t-amount" className={label}>
@@ -112,7 +119,7 @@ export function TransferForm({
               </label>
               <input
                 id="t-amount" type="number" min="0" step="0.01" value={amount}
-                onChange={(e) => setAmount(e.target.value)} placeholder="0.00" className={field}
+                onChange={(e) => update({ amount: e.target.value })} placeholder="0.00" className={field}
               />
             </div>
           </div>
@@ -122,34 +129,36 @@ export function TransferForm({
               <label htmlFor="t-from" className={label}>
                 From account <span className="text-[#C1502E]">*</span>
               </label>
-              <select id="t-from" value={fromAccountId} onChange={(e) => setFromAccountId(e.target.value)} className={field}>
-                {accounts.map((a) => (
-                  <option key={a.id} value={a.id}>{a.name}</option>
-                ))}
-              </select>
+              <SearchableSelect
+                id="t-from"
+                value={fromAccountId}
+                onChange={(v) => update({ fromAccountId: v })}
+                options={accounts.map((a) => ({ value: a.id, label: a.name }))}
+              />
             </div>
             <div>
               <label htmlFor="t-to" className={label}>
                 To account <span className="text-[#C1502E]">*</span>
               </label>
-              <select id="t-to" value={toAccountId} onChange={(e) => setToAccountId(e.target.value)} className={field}>
-                {accounts.map((a) => (
-                  <option key={a.id} value={a.id} disabled={a.id === fromAccountId}>
-                    {a.name}
-                  </option>
-                ))}
-              </select>
+              <SearchableSelect
+                id="t-to"
+                value={toAccountId}
+                onChange={(v) => update({ toAccountId: v })}
+                options={accounts
+                  .filter((a) => a.id !== fromAccountId)
+                  .map((a) => ({ value: a.id, label: a.name }))}
+              />
             </div>
           </div>
 
           <div>
             <label htmlFor="t-reference" className={label}>Reference</label>
-            <input id="t-reference" value={reference} onChange={(e) => setReference(e.target.value)} className={field} />
+            <input id="t-reference" value={reference} onChange={(e) => update({ reference: e.target.value })} className={field} />
           </div>
 
           <div>
             <label htmlFor="t-notes" className={label}>Notes</label>
-            <textarea id="t-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className={field} />
+            <textarea id="t-notes" rows={2} value={notes} onChange={(e) => update({ notes: e.target.value })} className={field} />
           </div>
 
           {value > 0 && from && to && from.id !== to.id && (

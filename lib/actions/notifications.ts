@@ -37,6 +37,16 @@ export async function markNotificationRead(notificationId: string) {
   return { success: true as const }
 }
 
+/** Clears the signed-in user's notifications — their own list only. */
+export async function clearMyNotifications() {
+  const session = await requireRole([...ALL_ROLES])
+
+  const { count } = await db.notification.deleteMany({ where: { userId: session.user.id } })
+
+  revalidatePath('/dashboard', 'layout')
+  return { success: true as const, cleared: count }
+}
+
 export async function markAllNotificationsRead() {
   const session = await requireRole([...ALL_ROLES])
 

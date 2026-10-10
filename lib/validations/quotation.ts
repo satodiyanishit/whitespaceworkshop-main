@@ -1,7 +1,5 @@
 import { z } from 'zod'
 
-const projectTypeEnum = z.enum(['INTERIOR', 'BRANDING', 'SOCIAL', 'WEB'])
-
 const quotationItemSchema = z.object({
   serviceId: z.string().optional(),
   description: z.string().min(1, 'Description is required'),
@@ -46,19 +44,14 @@ export const updateQuotationItemSchema = z.object({
   rate: z.number().nonnegative().optional(),
 })
 
-export const acceptQuotationSchema = z.object({
-  quotationId: z.string(),
-  /** The project needs a real client — one created by hand on the Clients page. */
-  clientId: z.string().min(1, 'Choose the client this project belongs to'),
-  projectTitle: z.string().min(2, 'Project title is required'),
-  projectType: projectTypeEnum,
-  deadline: z.coerce.date().optional(),
-  /** Opt-in, matching createProject — no tasks appear unless asked for. */
-  seedTasks: z.boolean().optional().default(false),
+/** Reminder, accepted, or not accepted — set straight from the list. */
+export const setQuotationStatusSchema = z.object({
+  id: z.string().min(1),
+  status: z.enum(['REMINDER', 'ACCEPTED', 'NOT_ACCEPTED']),
 })
 
 export type CreateQuotationInput = z.infer<typeof createQuotationSchema>
 export type UpdateQuotationInput = z.infer<typeof updateQuotationSchema>
 export type AddQuotationItemInput = z.infer<typeof addQuotationItemSchema>
 export type UpdateQuotationItemInput = z.infer<typeof updateQuotationItemSchema>
-export type AcceptQuotationInput = z.infer<typeof acceptQuotationSchema>
+export type SetQuotationStatusInput = z.infer<typeof setQuotationStatusSchema>

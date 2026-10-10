@@ -46,7 +46,7 @@ export async function createTask(input: CreateTaskInput) {
     return { success: false as const, error: parsed.error.issues[0].message }
   }
 
-  const { assigneeIds = [], ...data } = parsed.data
+  const { assigneeIds, ...data } = parsed.data
   const task = await db.task.create({
     data: {
       ...data,
@@ -199,16 +199,35 @@ export async function setTaskAssignees(input: SetTaskAssigneesInput) {
   return { success: true as const }
 }
 
-export async function listTasks(filters?: { projectId?: string; assigneeId?: string }) {
+export async function listTasks(filters?: {
+  projectId?: string
+  assigneeId?: string
+  /** Tasks nobody is on yet — mutually exclusive with assigneeId. */
+  unassigned?: boolean
+  /** Architecture, Interior or Branding — the project's type. */
+  projectType?: 'ARCHITECTURE' | 'INTERIOR' | 'BRANDING'
+  sort?: 'priority' | 'assignee' | 'created'
+}) {
   const session = await requireRole(['SUPER_ADMIN', 'ADMIN', 'EMPLOYEE'])
   const isEmployee = session.user.role === 'EMPLOYEE'
 
-  return db.task.findMany({
+  // Collected as AND rather than spread into one object: the project and
+  // assignee conditions can each come from two places, and a repeated key
+  // would silently drop the earlier one — an Employee filtering by someone
+  // else used to see their own tasks instead of nothing.
+  const and: Prisma.TaskWhereInput[] = []
+  if (filters?.projectId) and.push({ projectId: filters.projectId })
+  if (filters?.projectType) and.push({ project: { type: filters.projectType } })
+  if (filters?.assigneeId) and.push({ assignees: { some: { userId: filters.assigneeId } } })
+  if (filters?.unassigned) and.push({ assignees: { none: {} } })
+  // An Employee only ever sees what they're on, whatever else is asked for.
+  if (isEmployee) and.push({ assignees: { some: { userId: session.user.id } } })
+
+  const tasks = await db.task.findMany({
     where: {
       deletedAt: null,
-      ...(filters?.projectId ? { projectId: filters.projectId } : {}),
-      ...(filters?.assigneeId ? { assignees: { some: { userId: filters.assigneeId } } } : {}),
-      ...(isEmployee ? { assignees: { some: { userId: session.user.id } } } : {}),
+      project: { deletedAt: null },
+      ...(and.length > 0 ? { AND: and } : {}),
     },
     include: {
       project: { select: { id: true, title: true, type: true } },
@@ -216,6 +235,21 @@ export async function listTasks(filters?: { projectId?: string; assigneeId?: str
     },
     orderBy: { dueDate: 'asc' },
   })
+
+  if (filters?.sort === 'priority') {
+    // High first, then medium, then low — due-date order kept inside each.
+    const rank = { HIGH: 0, MEDIUM: 1, LOW: 2 }
+    return [...tasks].sort((a, b) => rank[a.priority] - rank[b.priority])
+  }
+
+  if (filters?.sort === 'assignee') {
+    // Alphabetical by the first person on the task; unassigned last.
+    const name = (t: (typeof tasks)[number]) =>
+      t.assignees[0]?.user.name?.toLowerCase() ?? '\uffff'
+    return [...tasks].sort((a, b) => name(a).localeCompare(name(b)))
+  }
+
+  return tasks
 }
 
 /**

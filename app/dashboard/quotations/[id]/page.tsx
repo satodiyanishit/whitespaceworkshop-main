@@ -2,7 +2,6 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
 import { getQuotationDetail } from '@/lib/actions/quotations'
-import { listClients } from '@/lib/validations/clients'
 import { QuotationDetailView } from '@/components/modules/quotations/quotation-detail'
 
 export default async function QuotationDetailPage({
@@ -15,9 +14,6 @@ export default async function QuotationDetailPage({
 
   if (!quotation) notFound()
 
-  // Only needed for the accept form, which picks the project's client.
-  const clients = quotation.status === 'SENT' ? await listClients() : []
-
   return (
     <div className="mx-auto max-w-4xl">
       <Link
@@ -28,10 +24,7 @@ export default async function QuotationDetailPage({
         Quotations
       </Link>
 
-      <QuotationDetailView
-        quotation={quotation}
-        clients={clients.map((c) => ({ id: c.id, name: c.name, companyName: c.companyName }))}
-      />
+      <QuotationDetailView quotation={quotation} />
     </div>
   )
 }

@@ -6,6 +6,8 @@ import Link from 'next/link'
 import { Plus, Trash2 } from 'lucide-react'
 import { createQuotation, updateQuotation } from '@/lib/actions/quotations'
 import { inrExact } from '@/lib/format'
+import { SearchableSelect } from '@/components/ui/searchable-select'
+import { useFormDraft } from '@/lib/use-form-draft'
 
 type ServiceOption = { id: string; name: string; description: string | null }
 
@@ -60,22 +62,28 @@ export function QuotationBuilder({
   const [pending, startTransition] = useTransition()
   const editing = Boolean(initial)
 
-  const [clientName, setClientName] = useState(initial?.clientName ?? defaultName ?? '')
-  const [reference, setReference] = useState(initial?.reference ?? '')
-  const [terms, setTerms] = useState(initial?.terms ?? '')
+  // A new quotation — line items and all — survives a refresh. An edit starts
+  // from the saved quotation every time, so it keeps no draft.
+  const { values, update, clear } = useFormDraft(editing ? null : 'quotation:new', {
+    clientName: initial?.clientName ?? defaultName ?? '',
+    reference: initial?.reference ?? '',
+    terms: initial?.terms ?? '',
+    rows:
+      initial && initial.items.length > 0
+        ? initial.items.map((i) => ({
+            key: newKey(),
+            serviceId: i.serviceId ?? '',
+            description: i.description,
+            quantity: String(i.quantity),
+            rate: String(i.rate),
+          }))
+        : [emptyRow()],
+  })
+  const { clientName, reference, terms, rows } = values
+
+  // Edit-only fields, so there is nothing to carry across a refresh.
   const [discount, setDiscount] = useState(initial && initial.discount > 0 ? String(initial.discount) : '')
   const [quotationDate, setQuotationDate] = useState(initial?.quotationDate ?? '')
-  const [rows, setRows] = useState<Draft[]>(() =>
-    initial && initial.items.length > 0
-      ? initial.items.map((i) => ({
-          key: newKey(),
-          serviceId: i.serviceId ?? '',
-          description: i.description,
-          quantity: String(i.quantity),
-          rate: String(i.rate),
-        }))
-      : [emptyRow()]
-  )
   const [error, setError] = useState<string | null>(null)
 
   // Mirrors calculateTotals on the server: line amounts less the discount.
@@ -86,11 +94,12 @@ export function QuotationBuilder({
   }, [rows, discount, editing])
 
   function updateRow(key: string, patch: Partial<Draft>) {
-    setRows((current) => current.map((r) => (r.key === key ? { ...r, ...patch } : r)))
+    update({ rows: rows.map((r) => (r.key === key ? { ...r, ...patch } : r)) })
   }
 
   function removeRow(key: string) {
-    setRows((current) => (current.length === 1 ? current : current.filter((r) => r.key !== key)))
+    if (rows.length === 1) return
+    update({ rows: rows.filter((r) => r.key !== key) })
   }
 
   function submit(e: React.FormEvent) {
@@ -147,6 +156,7 @@ export function QuotationBuilder({
         setError(result.error)
         return
       }
+      clear()
       router.push(`/dashboard/quotations/${result.quotation.id}`)
       router.refresh()
     })
@@ -167,7 +177,7 @@ export function QuotationBuilder({
             <input
               id="clientName"
               value={clientName}
-              onChange={(e) => setClientName(e.target.value)}
+              onChange={(e) => update({ clientName: e.target.value })}
               maxLength={120}
               placeholder="e.g. IIA Saurashtra"
               className={field}
@@ -182,7 +192,7 @@ export function QuotationBuilder({
             <input
               id="reference"
               value={reference}
-              onChange={(e) => setReference(e.target.value)}
+              onChange={(e) => update({ reference: e.target.value })}
               placeholder="Who referred them?"
               className={field}
             />
@@ -229,7 +239,7 @@ export function QuotationBuilder({
           <h2 className="text-sm font-medium text-[#26251F]">Line items</h2>
           <button
             type="button"
-            onClick={() => setRows((c) => [...c, emptyRow()])}
+            onClick={() => update({ rows: [...rows, emptyRow()] })}
             className="flex items-center gap-1.5 rounded-lg border border-[#E8E5DC] px-2.5 py-1.5 text-xs font-medium text-[#6B6858] transition hover:border-[#C1502E]/40 hover:text-[#C1502E]"
           >
             <Plus className="h-3.5 w-3.5" />
@@ -252,32 +262,37 @@ export function QuotationBuilder({
               {rows.map((r) => (
                 <tr key={r.key}>
                   <td className="space-y-1.5 px-5 py-2">
-                    {services.length > 0 && (
-                      <select
-                        value={r.serviceId}
-                        onChange={(e) => {
-                          const service = services.find((s) => s.id === e.target.value)
-                          updateRow(r.key, {
-                            serviceId: e.target.value,
-                            // Fill the line from the service, but keep anything already typed.
-                            ...(service && !r.description.trim()
-                              ? { description: service.description?.trim() || service.name }
-                              : {}),
-                          })
-                        }}
-                        aria-label="Service"
-                        className={`${field} text-[#6B6858]`}
-                      >
-                        <option value="">Custom item (no service)</option>
-                        {services.map((s) => (
-                          <option key={s.id} value={s.id}>{s.name}</option>
-                        ))}
-                      </select>
+                    {/* The service is the heading on the PDF; the description
+                        below prints under it as a sub-point. */}
+                    <SearchableSelect
+                      value={r.serviceId}
+                      ariaLabel="Service"
+                      emptyLabel="Custom item (no service)"
+                      onChange={(next) => {
+                        const service = services.find((s) => s.id === next)
+                        updateRow(r.key, {
+                          serviceId: next,
+                          // Fill the line from the service, but keep anything already typed.
+                          ...(service && !r.description.trim()
+                            ? { description: service.description?.trim() || service.name }
+                            : {}),
+                        })
+                      }}
+                      options={services.map((s) => ({ value: s.id, label: s.name }))}
+                    />
+                    {services.length === 0 && (
+                      <p className="text-xs text-[#8A8778]">
+                        No services yet —{' '}
+                        <Link href="/dashboard/services" className="text-[#C1502E] hover:underline">
+                          add them on the Services page
+                        </Link>{' '}
+                        to pick one here.
+                      </p>
                     )}
                     <input
                       value={r.description}
                       onChange={(e) => updateRow(r.key, { description: e.target.value })}
-                      placeholder="e.g. Living room 3D visualisation"
+                      placeholder="Details — prints under the service as a sub-point"
                       aria-label="Description"
                       className={field}
                     />
@@ -351,7 +366,7 @@ export function QuotationBuilder({
           id="terms"
           rows={4}
           value={terms}
-          onChange={(e) => setTerms(e.target.value)}
+          onChange={(e) => update({ terms: e.target.value })}
           placeholder="Payment schedule, revision limits, delivery timeline…"
           className={field}
         />

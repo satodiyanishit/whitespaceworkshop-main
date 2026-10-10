@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { X } from 'lucide-react'
 import { addMoneyIn, addMoneyOut } from '@/lib/actions/finance'
 import { inr } from '@/lib/format'
+import { SearchableSelect } from '@/components/ui/searchable-select'
+import { useFormDraft } from '@/lib/use-form-draft'
 
 export type FinanceFormOptions = {
   accounts: { id: string; name: string; type: string }[]
@@ -49,21 +51,41 @@ export function MoneyForm({
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
 
-  const [date, setDate] = useState(today())
-  const [amount, setAmount] = useState('')
-  const [accountId, setAccountId] = useState(options.accounts[0]?.id ?? '')
-  const [categoryId, setCategoryId] = useState('')
-  const [counterparty, setCounterparty] = useState('')
-  const [clientId, setClientId] = useState('')
-  const [projectId, setProjectId] = useState('')
-  const [paymentMethod, setPaymentMethod] = useState('')
-  const [reference, setReference] = useState('')
-  const [description, setDescription] = useState('')
-  const [notes, setNotes] = useState('')
-  const [attachmentUrl, setAttachmentUrl] = useState('')
-  const [isOwnerCapital, setIsOwnerCapital] = useState(false)
-
   const isIn = mode === 'in'
+
+  // Money in and money out keep separate drafts, so a half-typed expense
+  // survives a refresh without turning up in the next receipt.
+  const { values, update, clear } = useFormDraft(`finance:${mode}`, {
+    date: today(),
+    amount: '',
+    accountId: options.accounts[0]?.id ?? '',
+    categoryId: '',
+    counterparty: '',
+    clientId: '',
+    projectId: '',
+    paymentMethod: '',
+    reference: '',
+    description: '',
+    notes: '',
+    attachmentUrl: '',
+    isOwnerCapital: false,
+  })
+  const {
+    date,
+    amount,
+    accountId,
+    categoryId,
+    counterparty,
+    clientId,
+    projectId,
+    paymentMethod,
+    reference,
+    description,
+    notes,
+    attachmentUrl,
+    isOwnerCapital,
+  } = values
+
   const categories = isIn ? options.incomeCategories : options.expenseCategories
   // Picking a client narrows the project list to that client's projects.
   const projects = useMemo(
@@ -100,6 +122,7 @@ export function MoneyForm({
       try {
         const result = isIn ? await addMoneyIn(payload) : await addMoneyOut(payload)
         if (!result.success) return setError(result.error)
+        clear()
         onClose()
         router.refresh()
       } catch {
@@ -141,7 +164,7 @@ export function MoneyForm({
               <label htmlFor="f-date" className={label}>
                 Date <span className="text-[#C1502E]">*</span>
               </label>
-              <input id="f-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className={field} />
+              <input id="f-date" type="date" value={date} onChange={(e) => update({ date: e.target.value })} className={field} />
             </div>
             <div>
               <label htmlFor="f-amount" className={label}>
@@ -149,18 +172,19 @@ export function MoneyForm({
               </label>
               <input
                 id="f-amount" type="number" min="0" step="0.01" value={amount}
-                onChange={(e) => setAmount(e.target.value)} placeholder="0.00" className={field}
+                onChange={(e) => update({ amount: e.target.value })} placeholder="0.00" className={field}
               />
             </div>
             <div>
               <label htmlFor="f-account" className={label}>
                 {isIn ? 'Received into' : 'Paid from'} <span className="text-[#C1502E]">*</span>
               </label>
-              <select id="f-account" value={accountId} onChange={(e) => setAccountId(e.target.value)} className={field}>
-                {options.accounts.map((a) => (
-                  <option key={a.id} value={a.id}>{a.name}</option>
-                ))}
-              </select>
+              <SearchableSelect
+                id="f-account"
+                value={accountId}
+                onChange={(v) => update({ accountId: v })}
+                options={options.accounts.map((a) => ({ value: a.id, label: a.name }))}
+              />
             </div>
           </div>
 
@@ -169,7 +193,7 @@ export function MoneyForm({
               Description <span className="text-[#C1502E]">*</span>
             </label>
             <input
-              id="f-description" value={description} onChange={(e) => setDescription(e.target.value)}
+              id="f-description" value={description} onChange={(e) => update({ description: e.target.value })}
               placeholder={isIn ? 'e.g. Part payment for lobby design' : 'e.g. Office electricity bill'}
               className={field}
             />
@@ -180,23 +204,21 @@ export function MoneyForm({
               <label htmlFor="f-category" className={label}>
                 {isIn ? 'Income category' : 'Expense category'}
               </label>
-              <select
-                id="f-category" value={categoryId} disabled={isOwnerCapital}
-                onChange={(e) => setCategoryId(e.target.value)}
-                className={`${field} disabled:bg-[#FAF9F6] disabled:text-[#8A8778]`}
-              >
-                <option value="">No category</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
-              </select>
+              <SearchableSelect
+                id="f-category"
+                value={categoryId}
+                onChange={(v) => update({ categoryId: v })}
+                disabled={isOwnerCapital}
+                emptyLabel="No category"
+                options={categories.map((c) => ({ value: c.id, label: c.name }))}
+              />
             </div>
             <div>
               <label htmlFor="f-counterparty" className={label}>
                 {isIn ? 'Received from' : 'Vendor / payee'}
               </label>
               <input
-                id="f-counterparty" value={counterparty} onChange={(e) => setCounterparty(e.target.value)}
+                id="f-counterparty" value={counterparty} onChange={(e) => update({ counterparty: e.target.value })}
                 className={field}
               />
             </div>
@@ -205,25 +227,23 @@ export function MoneyForm({
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="f-client" className={label}>Client</label>
-              <select
-                id="f-client" value={clientId}
-                onChange={(e) => { setClientId(e.target.value); setProjectId('') }}
-                className={field}
-              >
-                <option value="">No client</option>
-                {options.clients.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
-              </select>
+              <SearchableSelect
+                id="f-client"
+                value={clientId}
+                onChange={(next) => update({ clientId: next, projectId: '' })}
+                emptyLabel="No client"
+                options={options.clients.map((c) => ({ value: c.id, label: c.name }))}
+              />
             </div>
             <div>
               <label htmlFor="f-project" className={label}>Project</label>
-              <select id="f-project" value={projectId} onChange={(e) => setProjectId(e.target.value)} className={field}>
-                <option value="">No project</option>
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>{p.title}</option>
-                ))}
-              </select>
+              <SearchableSelect
+                id="f-project"
+                value={projectId}
+                onChange={(v) => update({ projectId: v })}
+                emptyLabel="No project"
+                options={projects.map((p) => ({ value: p.id, label: p.title }))}
+              />
               <p className="mt-1 text-xs text-[#8A8778]">Links this to the project&apos;s finances.</p>
             </div>
           </div>
@@ -231,23 +251,24 @@ export function MoneyForm({
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
               <label htmlFor="f-method" className={label}>{isIn ? 'Payment type' : 'Payment method'}</label>
-              <select id="f-method" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className={field}>
-                <option value="">Not recorded</option>
-                {PAYMENT_METHODS.map((m) => (
-                  <option key={m} value={m}>{m}</option>
-                ))}
-              </select>
+              <SearchableSelect
+                id="f-method"
+                value={paymentMethod}
+                onChange={(v) => update({ paymentMethod: v })}
+                emptyLabel="Not recorded"
+                options={PAYMENT_METHODS.map((m) => ({ value: m, label: m }))}
+              />
             </div>
             <div>
               <label htmlFor="f-reference" className={label}>Reference / txn ID</label>
-              <input id="f-reference" value={reference} onChange={(e) => setReference(e.target.value)} className={field} />
+              <input id="f-reference" value={reference} onChange={(e) => update({ reference: e.target.value })} className={field} />
             </div>
             <div>
               <label htmlFor="f-attachment" className={label}>
                 {isIn ? 'Payment proof' : 'Bill'} <span className="font-normal text-[#8A8778]">(link)</span>
               </label>
               <input
-                id="f-attachment" value={attachmentUrl} onChange={(e) => setAttachmentUrl(e.target.value)}
+                id="f-attachment" value={attachmentUrl} onChange={(e) => update({ attachmentUrl: e.target.value })}
                 placeholder="https://…" className={field}
               />
             </div>
@@ -255,13 +276,18 @@ export function MoneyForm({
 
           <div>
             <label htmlFor="f-notes" className={label}>Notes</label>
-            <textarea id="f-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className={field} />
+            <textarea id="f-notes" rows={2} value={notes} onChange={(e) => update({ notes: e.target.value })} className={field} />
           </div>
 
           <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#E8E5DC] bg-[#FAF9F6] p-3">
             <input
               type="checkbox" checked={isOwnerCapital}
-              onChange={(e) => { setIsOwnerCapital(e.target.checked); if (e.target.checked) setCategoryId('') }}
+              onChange={(e) =>
+                update({
+                  isOwnerCapital: e.target.checked,
+                  ...(e.target.checked ? { categoryId: '' } : {}),
+                })
+              }
               className="mt-0.5 h-4 w-4 shrink-0 accent-[#C1502E]"
             />
             <span>

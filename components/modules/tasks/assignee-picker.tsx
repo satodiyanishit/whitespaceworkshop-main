@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, Users } from 'lucide-react'
+import { Check, ChevronDown, Search, Users } from 'lucide-react'
 
 export type AssigneeOption = { id: string; name: string }
 
@@ -21,6 +21,7 @@ export function AssigneePicker({
   disabled,
   currentUserId,
   size = 'sm',
+  searchFrom = 6,
 }: {
   selected: string[]
   options: AssigneeOption[]
@@ -29,8 +30,11 @@ export function AssigneePicker({
   /** Marks "(you)" in the list. */
   currentUserId?: string
   size?: 'sm' | 'md'
+  /** How many people it takes before a search box appears. */
+  searchFrom?: number
 }) {
   const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
   // Which way the menu opens, decided when it opens (see below).
   const [placement, setPlacement] = useState<{ align: 'left' | 'right'; up: boolean }>({
     align: 'right',
@@ -74,6 +78,11 @@ export function AssigneePicker({
     }
   }, [open])
 
+  const showSearch = options.length >= searchFrom
+  const matching = query.trim()
+    ? options.filter((o) => o.name.toLowerCase().includes(query.trim().toLowerCase()))
+    : options
+
   const chosen = options.filter((o) => selected.includes(o.id))
   const label =
     chosen.length === 0
@@ -98,7 +107,10 @@ export function AssigneePicker({
         ref={triggerRef}
         type="button"
         disabled={disabled}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          setQuery('')
+          setOpen((o) => !o)
+        }}
         aria-expanded={open}
         aria-label={`Assigned to ${label}`}
         onDragStart={(e) => e.preventDefault()}
@@ -115,10 +127,28 @@ export function AssigneePicker({
             placement.align === 'right' ? 'right-0' : 'left-0'
           } ${placement.up ? 'bottom-full mb-1' : 'top-full mt-1'}`}
         >
+          {showSearch && (
+            <div className="sticky top-0 border-b border-[#F1EFE8] bg-white">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#C9C6B8]" />
+                <input
+                  autoFocus
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search…"
+                  aria-label="Search people"
+                  className="w-full bg-white py-2 pl-8 pr-3 text-sm text-[#26251F] outline-none placeholder:text-[#C9C6B8]"
+                />
+              </div>
+            </div>
+          )}
+
           {options.length === 0 ? (
             <p className="px-3 py-2 text-xs text-[#8A8778]">Nobody to assign yet.</p>
+          ) : matching.length === 0 ? (
+            <p className="px-3 py-3 text-xs text-[#8A8778]">Nobody matches “{query}”.</p>
           ) : (
-            options.map((o) => {
+            matching.map((o) => {
               const isOn = selected.includes(o.id)
               return (
                 <button

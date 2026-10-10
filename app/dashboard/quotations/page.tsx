@@ -5,7 +5,7 @@ import { QuotationList } from '@/components/modules/quotations/quotation-list'
 
 type Search = { status?: string }
 
-const VALID = ['DRAFT', 'SENT', 'ACCEPTED', 'REJECTED'] as const
+const VALID = ['REMINDER', 'ACCEPTED', 'NOT_ACCEPTED'] as const
 type Status = (typeof VALID)[number]
 
 export default async function QuotationsPage({

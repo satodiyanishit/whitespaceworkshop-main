@@ -49,7 +49,6 @@ export default async function TaskDetailPage({
           description: task.description,
           status: task.status,
           priority: task.priority,
-          progressPercent: task.progressPercent,
           dueDate: task.dueDate,
           createdAt: task.createdAt,
           assignees: task.assignees.map((a) => ({ id: a.user.id, name: a.user.name })),

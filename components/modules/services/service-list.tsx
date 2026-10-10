@@ -2,9 +2,10 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, Pencil, Layers, Archive, ArchiveRestore } from 'lucide-react'
-import { createService, updateService } from '@/lib/actions/services'
+import { Plus, Pencil, Layers, Archive, ArchiveRestore, Trash2 } from 'lucide-react'
+import { createService, updateService, deleteService } from '@/lib/actions/services'
 import { formatDateShort } from '@/lib/format'
+import { useFormDraft } from '@/lib/use-form-draft'
 
 type Service = {
   id: string
@@ -32,14 +33,25 @@ export function ServiceList({
   const [error, setError] = useState<string | null>(null)
   // null = form closed, 'new' = creating, otherwise the id being edited.
   const [editing, setEditing] = useState<string | null>(null)
-  const [name, setName] = useState('')
-  const [description, setDescription] = useState('')
+
+  // A new service keeps what was typed across a refresh. An edit starts from
+  // the saved values every time, and is held separately so that opening an
+  // edit never overwrites the half-typed new service.
+  const draft = useFormDraft('service:new', { name: '', description: '' })
+  const [edit, setEdit] = useState({ name: '', description: '' })
+
+  const isNew = editing === 'new'
+  const { name, description } = isNew ? draft.values : edit
+
+  function setField(patch: { name?: string; description?: string }) {
+    if (isNew) return draft.update(patch)
+    setEdit((current) => ({ ...current, ...patch }))
+  }
 
   function openForm(service?: Service) {
     setError(null)
     setEditing(service?.id ?? 'new')
-    setName(service?.name ?? '')
-    setDescription(service?.description ?? '')
+    setEdit({ name: service?.name ?? '', description: service?.description ?? '' })
   }
 
   function submit(e: React.FormEvent) {
@@ -56,8 +68,41 @@ export function ServiceList({
           : await updateService({ id: editing!, ...payload })
 
       if (!result.success) return setError(result.error)
+      if (editing === 'new') draft.clear()
       setEditing(null)
       router.refresh()
+    })
+  }
+
+  function remove(service: Service) {
+    const used = [
+      service.taskCount > 0
+        ? `${service.taskCount} task${service.taskCount === 1 ? '' : 's'}`
+        : null,
+      service.quotationCount > 0
+        ? `${service.quotationCount} quotation line${service.quotationCount === 1 ? '' : 's'}`
+        : null,
+    ]
+      .filter(Boolean)
+      .join(' and ')
+
+    // The server refuses this too — saying so here saves a round trip.
+    if (used) {
+      return setError(
+        `“${service.name}” is used by ${used}, so it can’t be deleted. Retire it instead — it disappears from the pickers and those records keep reading correctly.`
+      )
+    }
+    if (!window.confirm(`Delete “${service.name}”? It moves to the recycle bin.`)) return
+
+    setError(null)
+    startTransition(async () => {
+      try {
+        const result = await deleteService(service.id)
+        if (!result.success) return setError(result.error)
+        router.refresh()
+      } catch {
+        setError('Could not delete that service. Refresh the page and try again.')
+      }
     })
   }
 
@@ -102,7 +147,7 @@ export function ServiceList({
               id="sname"
               autoFocus
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => setField({ name: e.target.value })}
               placeholder="e.g. Monthly social media calendar"
               className={field}
             />
@@ -115,7 +160,7 @@ export function ServiceList({
               id="sdesc"
               rows={3}
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(e) => setField({ description: e.target.value })}
               placeholder="What's included — this is copied onto quotation lines."
               className={field}
             />
@@ -167,7 +212,7 @@ export function ServiceList({
                 <th className="w-28 px-3 py-2.5 text-right font-medium">Quote lines</th>
                 <th className="w-28 px-3 py-2.5 font-medium">Added</th>
                 <th className="w-24 px-3 py-2.5 font-medium">Status</th>
-                {canManage && <th className="w-20 px-3 py-2.5" />}
+                {canManage && <th className="w-28 px-3 py-2.5" />}
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F1EFE8]">
@@ -216,6 +261,16 @@ export function ServiceList({
                           ) : (
                             <ArchiveRestore className="h-3.5 w-3.5" />
                           )}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={pending}
+                          onClick={() => remove(s)}
+                          aria-label={`Delete ${s.name}`}
+                          title="Delete — only while nothing uses it"
+                          className="rounded p-1.5 text-[#C9C6B8] transition hover:bg-[#FBEAE6] hover:text-[#C1443B] disabled:opacity-40"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </span>
                     </td>

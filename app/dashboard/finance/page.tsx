@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { getFinanceOverview } from '@/lib/actions/finance'
 import { AccountCards } from '@/components/modules/finance/account-cards'
+import { BalanceReveal } from '@/components/modules/finance/balance-reveal'
 import { TransactionTable } from '@/components/modules/finance/transaction-table'
 import { inr } from '@/lib/format'
 
@@ -13,17 +14,21 @@ export default async function FinanceOverviewPage() {
 
   return (
     <div className="space-y-5">
-      <AccountCards accounts={accounts} total={total} />
+      <BalanceReveal>
+        <div className="space-y-3">
+          <AccountCards accounts={accounts} total={total} />
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Tile label={`Money in · ${thisMonth}`} value={inr(month.income)} tone="text-[#3F7A50]" />
-        <Tile label={`Money out · ${thisMonth}`} value={inr(month.expense)} tone="text-[#C1443B]" />
-        <Tile
-          label={month.net >= 0 ? 'Net profit this month' : 'Net loss this month'}
-          value={inr(Math.abs(month.net))}
-          tone={month.net >= 0 ? 'text-[#26251F]' : 'text-[#C1443B]'}
-        />
-      </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Tile label={`Money in · ${thisMonth}`} value={inr(month.income)} tone="text-[#3F7A50]" />
+            <Tile label={`Money out · ${thisMonth}`} value={inr(month.expense)} tone="text-[#C1443B]" />
+            <Tile
+              label={month.net >= 0 ? 'Net profit this month' : 'Net loss this month'}
+              value={inr(Math.abs(month.net))}
+              tone={month.net >= 0 ? 'text-[#26251F]' : 'text-[#C1443B]'}
+            />
+          </div>
+        </div>
+      </BalanceReveal>
 
       {(month.ownerIn > 0 || month.ownerOut > 0) && (
         <p className="rounded-lg bg-[#FAF9F6] px-3.5 py-2.5 text-xs text-[#6B6858]">

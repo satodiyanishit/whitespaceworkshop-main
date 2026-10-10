@@ -105,7 +105,7 @@ export async function removeAssignee(projectId: string, userId: string) {
 }
 
 export async function listProjects(filters?: {
-  type?: 'INTERIOR' | 'BRANDING' | 'SOCIAL' | 'WEB'
+  type?: 'ARCHITECTURE' | 'INTERIOR' | 'BRANDING'
   status?: 'BRIEF' | 'CONCEPT' | 'DRAFT' | 'REVISION' | 'FINAL' | 'DELIVERED'
 }) {
   const session = await requireRole(['SUPER_ADMIN', 'ADMIN', 'EMPLOYEE'])
@@ -114,6 +114,7 @@ export async function listProjects(filters?: {
   // visible to everyone. Only its value is restricted (Super Admin).
   const projects = await db.project.findMany({
     where: {
+      deletedAt: null,
       ...(filters?.type ? { type: filters.type } : {}),
       ...(filters?.status ? { status: filters.status } : {}),
     },
@@ -145,8 +146,8 @@ export async function listProjects(filters?: {
 export async function getProjectDetail(projectId: string) {
   const session = await requireRole(['SUPER_ADMIN', 'ADMIN', 'EMPLOYEE'])
 
-  const project = await db.project.findUnique({
-    where: { id: projectId },
+  const project = await db.project.findFirst({
+    where: { id: projectId, deletedAt: null },
     include: {
       client: true,
       quotation: { select: { id: true, quotationNumber: true, reference: true } },
@@ -181,6 +182,24 @@ export async function getProjectDetail(projectId: string) {
  * without gaining access to the full Team & Roles data.
  */
 /** Names for the assignee pickers — everyone can assign, so everyone reads it. */
+/** Moves a project to the recycle bin; a Super Admin can restore it. */
+export async function deleteProject(projectId: string) {
+  const session = await requireRole(['SUPER_ADMIN', 'ADMIN'])
+
+  const { count } = await db.project.updateMany({
+    where: { id: projectId, deletedAt: null },
+    data: { deletedAt: new Date(), deletedById: session.user.id },
+  })
+  if (count === 0) {
+    return { success: false as const, error: 'That project has already been deleted.' }
+  }
+
+  await logActivity(session.user.id, 'deleted project', 'project', projectId)
+
+  revalidatePath('/dashboard/projects')
+  return { success: true as const }
+}
+
 export async function listAssignableUsers() {
   await requireRole(['SUPER_ADMIN', 'ADMIN', 'EMPLOYEE'])
 

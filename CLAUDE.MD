@@ -27,8 +27,11 @@ Internal ERP for White Space Workshop, an interior design + graphic design + soc
 - Passwords: everyone changes their own at `/dashboard/settings` (current password required; `changeOwnPassword` takes the user id from the session, never the form). Someone locked out is given a temporary password by a Super Admin from Team & Roles (`resetUserPassword`). There is no email-based reset.
 - `/dashboard/settings` is each user's own account, so **all three roles** reach it — it is not Super Admin only.
 - `Project.projectValue` is **Super Admin only** — stripped server-side in `listProjects`, `getProjectDetail`, `getClientDetail` and the dashboard, and the field is hidden in the project form, so it never reaches an Admin's or Team member's browser.
-- **Deleting is a soft delete.** `Task`, `Todo` and `Client` carry `deletedAt` + `deletedById`; `deleteTask`, `deleteTodo` and `deleteClient` set them instead of removing the row, and **every** query filters `deletedAt: null` (lists, counts, `lib/scope.ts`, the dashboard, the overdue-todo check). `/dashboard/recycle-bin` (Super Admin only) restores an item or deletes it for good — `purgeItem`/`emptyRecycleBin` in `lib/actions/recycle-bin.ts` are the only real deletes, and they only ever touch rows already in the bin. `deleteClient` (Admin+) refuses while the client still has projects or quotations — those can't be deleted on their own, so removing the client would orphan them. Any new deletable model should follow the same pattern and be added to the bin.
+- **Deleting is a soft delete.** `Task`, `Todo`, `Client`, `Quotation`, `Project` and `Service` carry `deletedAt` + `deletedById`; `deleteTask`, `deleteTodo`, `deleteClient`, `deleteQuotation`, `deleteProject` and `deleteService` set them instead of removing the row, and **every** query filters `deletedAt: null` (lists, counts, `lib/scope.ts`, the dashboard, the overdue-todo check). `/dashboard/recycle-bin` (Super Admin only) restores an item or deletes it for good — `purgeItem`/`emptyRecycleBin` in `lib/actions/recycle-bin.ts` are the only real deletes, and they only ever touch rows already in the bin. `deleteClient` (Admin+) refuses while the client still has projects or quotations — those can't be deleted on their own, so removing the client would orphan them. `deleteService` (Admin+) refuses while any task or quotation line still points at the service, because those records print its name — retiring (`isActive: false`) is the move there, and it drops the service from every picker without touching history. Any new deletable model should follow the same pattern and be added to the bin.
 - A task can be assigned to **several people**: `TaskAssignee` (join table), not a column on `Task`. `setTaskAssignees` replaces the whole list in one call, and anyone can assign. Team members' Tasks board shows tasks assigned to them (`assignees.some(userId)`).
+- **Every new task needs at least one assignee** — `createTaskSchema` requires `assigneeIds` (min 1), so both the Tasks board form and the quick-add on a project's page ask for one. An existing task can still be cleared back to unassigned through `setTaskAssignees`.
+- The Tasks board filters live in the URL (`?type=&assignee=&mine=&sort=`), so a filtered board can be bookmarked. `assignee` is a user id or `unassigned`; an id that isn't on the team is ignored rather than queried. Picking a person clears "Only mine" and vice versa — they're the same filter. Employees don't get the assignee filter: their board is their own tasks, so it could only come back empty. `listTasks` collects its conditions into `AND` rather than one object, because the project and assignee conditions each come from two places and a repeated key would drop the earlier one.
+- The to-do list's **priority and sort control are open to all three roles** — each user only ever sees their own todos, so there is nothing one user could learn about another.
 - Quotations are Admin+ only: the nav links, the routes (`/dashboard/quotations/*` and `/print/quotations/*`), every action in `lib/actions/quotations.ts`, and the "New quotation" button on a client's page all exclude Employees.
 - `/dashboard/activity` is Super Admin only: it lists task phase moves (who, from → to, date and time) from `ActivityLog`. `updateTaskStatus` writes one row per real move — a drag that lands back on the same phase records nothing. The dashboard's "Recent activity" widget follows the same rule.
 - `proxy.ts` protects every `/dashboard/*` and `/print/*` route. Unauthenticated users redirect to `/login`.
@@ -178,6 +181,7 @@ model User {
   clientsDeleted     Client[]          @relation("ClientDeletedBy")
   tasksDeleted       Task[]            @relation("TaskDeletedBy")
   todosDeleted       Todo[]            @relation("TodoDeletedBy")
+  servicesDeleted    Service[]         @relation("ServiceDeletedBy")
 }
 
 model Client {
@@ -271,8 +275,16 @@ model Service {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
+  /// Soft delete — see Task.deletedAt. A service can only be deleted once no
+  /// task or quotation line points at it; otherwise it is retired instead.
+  deletedAt   DateTime?
+  deletedBy   User?     @relation("ServiceDeletedBy", fields: [deletedById], references: [id])
+  deletedById String?
+
   tasks          Task[]
   quotationItems QuotationItem[]
+
+  @@index([deletedAt])
 }
 
 model Project {

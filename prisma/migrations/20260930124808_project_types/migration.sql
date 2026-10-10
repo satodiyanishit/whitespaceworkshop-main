@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE `Project` MODIFY `type` ENUM('ARCHITECTURE', 'INTERIOR', 'BRANDING') NOT NULL;
+

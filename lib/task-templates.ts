@@ -1,6 +1,15 @@
 import type { ProjectType } from '@prisma/client'
 
 export const TASK_TEMPLATES: Record<ProjectType, string[]> = {
+  ARCHITECTURE: [
+    'Site study',
+    'Concept design',
+    'Drawings',
+    'Approval',
+    'Working drawings',
+    'Execution',
+    'Handover',
+  ],
   INTERIOR: [
     'Site measurement',
     'Planning',
@@ -18,22 +27,5 @@ export const TASK_TEMPLATES: Record<ProjectType, string[]> = {
     'Approval',
     'Guidelines',
     'Delivery',
-  ],
-  SOCIAL: [
-    'Content strategy',
-    'Content calendar',
-    'Design assets',
-    'Approval',
-    'Scheduling',
-    'Posting',
-  ],
-  WEB: [
-    'Requirements',
-    'Wireframes',
-    'Design',
-    'Approval',
-    'Development',
-    'Testing',
-    'Launch',
   ],
 }

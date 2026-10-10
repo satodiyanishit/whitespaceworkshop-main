@@ -3,7 +3,11 @@
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Bell } from 'lucide-react'
-import { markNotificationRead, markAllNotificationsRead } from '@/lib/actions/notifications'
+import {
+  markNotificationRead,
+  markAllNotificationsRead,
+  clearMyNotifications,
+} from '@/lib/actions/notifications'
 import { formatDate } from '@/lib/format'
 
 export type NotificationItem = {
@@ -69,16 +73,32 @@ export function NotificationBell({
         <div className="absolute right-0 top-full z-40 mt-2 w-80 rounded-xl border border-[#E8E5DC] bg-white shadow-lg">
           <div className="flex items-center justify-between border-b border-[#F1EFE8] px-4 py-3">
             <h2 className="text-sm font-medium text-[#26251F]">Notifications</h2>
-            {unreadCount > 0 && (
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() => run(markAllNotificationsRead)}
-                className="text-xs font-medium text-[#C1502E] transition hover:text-[#A8431F] disabled:opacity-50"
-              >
-                Mark all read
-              </button>
-            )}
+            <span className="flex items-center gap-3">
+              {unreadCount > 0 && (
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => run(markAllNotificationsRead)}
+                  className="text-xs font-medium text-[#C1502E] transition hover:text-[#A8431F] disabled:opacity-50"
+                >
+                  Mark all read
+                </button>
+              )}
+              {items.length > 0 && (
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => {
+                    if (window.confirm('Clear all your notifications? They will be removed from your bell.')) {
+                      run(clearMyNotifications)
+                    }
+                  }}
+                  className="text-xs font-medium text-[#8A8778] transition hover:text-[#C1443B] disabled:opacity-50"
+                >
+                  Clear all
+                </button>
+              )}
+            </span>
           </div>
 
           {items.length === 0 ? (

@@ -4,10 +4,12 @@ import Link from 'next/link'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Plus, CheckSquare, GripVertical, Pencil, Trash2 } from 'lucide-react'
-import type { Priority, Role, TaskStatus } from '@prisma/client'
+import type { Priority, ProjectType, Role, TaskStatus } from '@prisma/client'
 import { updateTaskStatus, setTaskAssignees, deleteTask } from '@/lib/actions/tasks'
 import { TaskForm } from './task-form'
 import { AssigneePicker } from './assignee-picker'
+import { PROJECT_TYPES, TYPE_LABEL } from '@/components/modules/projects/badges'
+import { SearchableSelect } from '@/components/ui/searchable-select'
 
 type ServiceOption = { id: string; name: string; description: string | null }
 
@@ -16,7 +18,6 @@ type Task = {
   title: string
   status: TaskStatus
   priority: Priority
-  progressPercent: number
   dueDate: Date | string | null
   projectId: string
   projectTitle: string
@@ -44,8 +45,11 @@ export function TaskBoard({
   canAssign,
   canDelete,
   currentUserId,
-  activeProjectId,
+  activeType,
   onlyMine,
+  sort,
+  activeAssignee,
+  showAssigneeFilter,
 }: {
   tasks: Task[]
   projects: { id: string; title: string; clientName: string }[]
@@ -56,8 +60,13 @@ export function TaskBoard({
   /** Delete a task — Admins and above only. */
   canDelete: boolean
   currentUserId: string
-  activeProjectId: string | null
+  /** Project type the board is filtered to, if any. */
+  activeType: ProjectType | null
   onlyMine: boolean
+  sort: string
+  /** A team member's id, 'unassigned', or null for everyone. */
+  activeAssignee: string | null
+  showAssigneeFilter: boolean
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -109,10 +118,26 @@ export function TaskBoard({
     })
   }
 
-  function filterHref(projectId: string | null, mine: boolean) {
+  /** Filters live in the URL, so a filtered board can be bookmarked. */
+  function filterHref(next: {
+    type?: ProjectType | null
+    mine?: boolean
+    sort?: string
+    assignee?: string | null
+  }) {
     const params = new URLSearchParams()
-    if (projectId) params.set('project', projectId)
+    const type = next.type === undefined ? activeType : next.type
+    const sortValue = next.sort === undefined ? sort : next.sort
+    // "Only mine" and a named person are the same filter, so setting either
+    // one clears the other instead of narrowing to nothing.
+    const mine = next.assignee ? false : next.mine === undefined ? onlyMine : next.mine
+    const assignee =
+      next.mine === true ? null : next.assignee === undefined ? activeAssignee : next.assignee
+
+    if (type) params.set('type', type)
     if (mine) params.set('mine', '1')
+    if (assignee) params.set('assignee', assignee)
+    if (sortValue && sortValue !== 'created') params.set('sort', sortValue)
     const qs = params.toString()
     return qs ? `/dashboard/tasks?${qs}` : '/dashboard/tasks'
   }
@@ -125,24 +150,30 @@ export function TaskBoard({
       {/* Filters */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={activeProjectId ?? ''}
-            onChange={(e) =>
-              router.push(filterHref(e.target.value || null, onlyMine))
-            }
-            aria-label="Filter by project"
-            className={field}
-          >
-            <option value="">All projects</option>
-            {projects.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.title} — {p.clientName}
-              </option>
-            ))}
-          </select>
+          {/* Project type — Architecture, Interior, Branding. */}
+          <nav className="flex gap-1 rounded-lg border border-[#E8E5DC] bg-white p-1">
+            {[{ value: null, label: 'All' }, ...PROJECT_TYPES.map((t) => ({ value: t, label: TYPE_LABEL[t] }))].map(
+              (tab) => {
+                const isActive = activeType === tab.value
+                return (
+                  <Link
+                    key={tab.label}
+                    href={filterHref({ type: tab.value as ProjectType | null })}
+                    className={`rounded-md px-3 py-1.5 text-sm transition ${
+                      isActive
+                        ? 'bg-[#26251F] font-medium text-white'
+                        : 'text-[#6B6858] hover:bg-[#FAF9F6]'
+                    }`}
+                  >
+                    {tab.label}
+                  </Link>
+                )
+              }
+            )}
+          </nav>
 
           <Link
-            href={filterHref(activeProjectId, !onlyMine)}
+            href={filterHref({ mine: !onlyMine })}
             className={`rounded-lg border px-3 py-2 text-sm font-medium transition ${
               onlyMine
                 ? 'border-[#C1502E] bg-[#FAEDE8] text-[#C1502E]'
@@ -151,6 +182,39 @@ export function TaskBoard({
           >
             Only mine
           </Link>
+
+          {showAssigneeFilter && (
+            <div className="w-52">
+              <SearchableSelect
+                value={activeAssignee ?? ''}
+                ariaLabel="Filter tasks by who they're assigned to"
+                // Searching is the point of this one, so the box shows sooner
+                // than the default of six options.
+                searchFrom={4}
+                onChange={(v) => router.push(filterHref({ assignee: v || null }))}
+                emptyLabel="Assignee: everyone"
+                options={[
+                  { value: 'unassigned', label: 'Assignee: nobody yet' },
+                  // Prefixed so the collapsed control still says what it is,
+                  // the same way the sort control does.
+                  ...assignableUsers.map((u) => ({ value: u.id, label: `Assignee: ${u.name}` })),
+                ]}
+              />
+            </div>
+          )}
+
+          <div className="w-44">
+            <SearchableSelect
+              value={sort}
+              ariaLabel="Sort tasks"
+              onChange={(v) => router.push(filterHref({ sort: v }))}
+              options={[
+                { value: 'created', label: 'Sort: newest' },
+                { value: 'priority', label: 'Sort: priority' },
+                { value: 'assignee', label: 'Sort: assignee' },
+              ]}
+            />
+          </div>
         </div>
 
         <button
@@ -312,17 +376,14 @@ export function TaskBoard({
                           </div>
 
                           {/* Keyboard/touch fallback — dragging alone isn't enough. */}
-                          <select
+                          <SearchableSelect
                             value={t.status}
                             disabled={pending}
-                            onChange={(e) => move(t.id, e.target.value as TaskStatus)}
-                            aria-label={`Stage of ${t.title}`}
-                            className="mt-2 w-full rounded border border-[#E8E5DC] bg-white px-1.5 py-1 text-xs text-[#6B6858] outline-none focus:border-[#C1502E]"
-                          >
-                            {COLUMNS.map((c) => (
-                              <option key={c.status} value={c.status}>{c.label}</option>
-                            ))}
-                          </select>
+                            ariaLabel={`Stage of ${t.title}`}
+                            onChange={(v) => move(t.id, v as TaskStatus)}
+                            className="mt-2 px-1.5 py-1 text-xs"
+                            options={COLUMNS.map((c) => ({ value: c.status, label: c.label }))}
+                          />
                         </article>
                       )
                     })
@@ -346,7 +407,6 @@ export function TaskBoard({
           assignableUsers={assignableUsers}
           services={services}
           canAssign={canAssign}
-          defaultProjectId={activeProjectId}
           onClose={() => setFormOpen(false)}
         />
       )}
