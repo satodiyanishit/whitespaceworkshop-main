@@ -5,9 +5,9 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "dev:plain": "next dev",
-    "build": "next build",
-    "build:deploy": "prisma migrate deploy && next build",
-    "build:app": "next build",
+    "build": "next build --webpack",
+    "build:deploy": "prisma migrate deploy && next build --webpack",
+    "build:turbo": "next build",
     "start": "next start -p ${PORT:-3000}",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
