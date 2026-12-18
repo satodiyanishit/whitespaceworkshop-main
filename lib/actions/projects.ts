@@ -126,10 +126,19 @@ export async function listProjects(filters?: {
     orderBy: { createdAt: 'desc' },
   })
 
+  // Finished tasks per project, so each card can show how far along it is.
+  const done = await db.task.groupBy({
+    by: ['projectId'],
+    where: { projectId: { in: projects.map((p) => p.id) }, status: 'DONE', deletedAt: null },
+    _count: { _all: true },
+  })
+  const doneMap = new Map(done.map((d) => [d.projectId, d._count._all]))
+  const withProgress = projects.map((p) => ({ ...p, doneTasks: doneMap.get(p.id) ?? 0 }))
+
   // The project's money is Super Admin only — stripped here, on the server,
   // so it never reaches an Admin's or Team member's browser at all.
-  if (session.user.role === 'SUPER_ADMIN') return projects
-  return projects.map((project) => ({ ...project, projectValue: null }))
+  if (session.user.role === 'SUPER_ADMIN') return withProgress
+  return withProgress.map((project) => ({ ...project, projectValue: null }))
 }
 
 

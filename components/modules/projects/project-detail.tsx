@@ -48,17 +48,17 @@ type Detail = {
 
 const TASK_STATUSES: TaskStatus[] = ['TODO', 'IN_PROGRESS', 'REVIEW', 'DONE']
 const field =
-  'rounded-lg border border-[#E8E5DC] bg-white px-3 py-2 text-sm text-[#26251F] outline-none transition focus:border-[#C1502E] focus:ring-2 focus:ring-[#C1502E]/20'
+  'rounded-lg border border-l-ececea bg-s-ffffff px-3 py-2 text-sm text-i-1f1f1e outline-none transition focus:border-l-2a2a29 focus:ring-2 focus:ring-l-2a2a29/20'
 
 function Card({ title, count, action, children }: {
   title: string; count?: number; action?: React.ReactNode; children: React.ReactNode
 }) {
   return (
-    <section className="rounded-xl border border-[#E8E5DC] bg-white">
-      <div className="flex items-center justify-between border-b border-[#F1EFE8] px-5 py-3.5">
-        <h2 className="text-sm font-medium text-[#26251F]">
+    <section className="rounded-2xl border border-l-ececea bg-s-ffffff">
+      <div className="flex items-center justify-between border-b border-l-f1f1ef px-5 py-3.5">
+        <h2 className="text-sm font-medium text-i-1f1f1e">
           {title}
-          {count !== undefined && <span className="ml-1.5 text-[#8A8778]">({count})</span>}
+          {count !== undefined && <span className="ml-1.5 text-i-8a8a87">({count})</span>}
         </h2>
         {action}
       </div>
@@ -104,17 +104,17 @@ export function ProjectDetailView({
   return (
     <div className="space-y-4">
       {/* ---------------------------------------------------------- header */}
-      <div className="rounded-xl border border-[#E8E5DC] bg-white p-5">
+      <div className="rounded-2xl border border-l-ececea bg-s-ffffff p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="mb-1.5 flex flex-wrap items-center gap-2">
               <ProjectTypeBadge type={project.type} />
               <ProjectStatusBadge status={project.status} />
             </div>
-            <h1 className="text-xl font-semibold text-[#26251F]">{project.title}</h1>
+            <h1 className="text-xl font-medium tracking-tight text-i-1f1f1e">{project.title}</h1>
             <Link
               href={`/dashboard/clients/${project.client.id}`}
-              className="mt-1 inline-flex items-center gap-1.5 text-sm text-[#8A8778] transition hover:text-[#C1502E]"
+              className="mt-1 inline-flex items-center gap-1.5 text-sm text-i-8a8a87 transition hover:text-i-3e7a2e"
             >
               <Building2 className="h-3.5 w-3.5" />
               {project.client.name}
@@ -125,7 +125,7 @@ export function ProjectDetailView({
           {project.quotation && (
             <Link
               href={`/dashboard/quotations/${project.quotation.id}`}
-              className="flex shrink-0 items-center gap-2 rounded-lg border border-[#E8E5DC] px-3 py-2 text-sm text-[#6B6858] transition hover:border-[#C1502E]/40 hover:text-[#C1502E]"
+              className="flex shrink-0 items-center gap-2 rounded-lg border border-l-ececea px-3 py-2 text-sm text-i-6e6e6b transition hover:border-l-d6d6d3 hover:text-i-3e7a2e"
             >
               <FileText className="h-3.5 w-3.5" />
               {project.quotation.quotationNumber}
@@ -138,18 +138,18 @@ export function ProjectDetailView({
         <div className="mt-3">
           {project.quotation ? (
             project.quotation.reference ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FAEDE8] px-2.5 py-1 text-xs font-medium text-[#C1502E]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-s-f1f1ef px-2.5 py-1 text-xs font-medium text-i-3e7a2e">
                 <UserPlus className="h-3.5 w-3.5" />
                 Referred by {project.quotation.reference}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F1EFE8] px-2.5 py-1 text-xs font-medium text-[#6B6858]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-s-f1f1ef px-2.5 py-1 text-xs font-medium text-i-6e6e6b">
                 <UserRound className="h-3.5 w-3.5" />
                 Direct client
               </span>
             )
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F1EFE8] px-2.5 py-1 text-xs font-medium text-[#6B6858]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-s-f1f1ef px-2.5 py-1 text-xs font-medium text-i-6e6e6b">
               <UserRound className="h-3.5 w-3.5" />
               Added directly — no quotation
             </span>
@@ -157,25 +157,25 @@ export function ProjectDetailView({
         </div>
 
         {/* Meta */}
-        <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-[#F1EFE8] pt-4">
+        <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-l-f1f1ef pt-4">
           <div>
-            <dt className="flex items-center gap-1.5 text-xs text-[#8A8778]">
+            <dt className="flex items-center gap-1.5 text-xs text-i-8a8a87">
               <CalendarDays className="h-3 w-3" /> Start
             </dt>
-            <dd className="mt-0.5 text-sm text-[#26251F]">{formatDate(project.startDate)}</dd>
+            <dd className="mt-0.5 text-sm text-i-1f1f1e">{formatDate(project.startDate)}</dd>
           </div>
           <div>
-            <dt className="flex items-center gap-1.5 text-xs text-[#8A8778]">
+            <dt className="flex items-center gap-1.5 text-xs text-i-8a8a87">
               <CheckCircle2 className="h-3 w-3" /> Progress
             </dt>
-            <dd className="mt-0.5 text-sm tabular-nums text-[#26251F]">
+            <dd className="mt-0.5 text-sm tabular-nums text-i-1f1f1e">
               {done}/{project.tasks.length} · {pct}%
             </dd>
           </div>
         </dl>
 
-        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#F1EFE8]">
-          <div className="h-full rounded-full bg-[#C1502E] transition-all" style={{ width: `${pct}%` }} />
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-s-f1f1ef">
+          <div className="h-full rounded-full bg-s-2a2a29 transition-all" style={{ width: `${pct}%` }} />
         </div>
       </div>
 
@@ -196,10 +196,10 @@ export function ProjectDetailView({
                 onClick={() => run(() => updateProjectStatus({ id: project.id, status: s }))}
                 className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                   isCurrent
-                    ? 'bg-[#26251F] text-white'
+                    ? 'bg-s-1f1f1e text-white'
                     : isPast
-                      ? 'bg-[#E8F1EA] text-[#3F7A50] hover:bg-[#DDEBE0]'
-                      : 'border border-[#E8E5DC] text-[#6B6858] hover:border-[#C1502E]/40 hover:text-[#C1502E]'
+                      ? 'bg-s-e3f4dc text-i-3e7a2e hover:bg-s-d3ebc9'
+                      : 'border border-l-ececea text-i-6e6e6b hover:border-l-d6d6d3 hover:text-i-3e7a2e'
                 } ${!canManage || isCurrent ? 'cursor-default' : ''} disabled:opacity-100`}
               >
                 {STATUS_LABEL[s]}
@@ -208,7 +208,7 @@ export function ProjectDetailView({
           })}
         </div>
         {!canManage && (
-          <p className="border-t border-[#F1EFE8] px-5 py-2.5 text-xs text-[#8A8778]">
+          <p className="border-t border-l-f1f1ef px-5 py-2.5 text-xs text-i-8a8a87">
             Only an Admin can move a project between stages.
           </p>
         )}
@@ -217,9 +217,9 @@ export function ProjectDetailView({
       {/* ----------------------------------------------------------- tasks */}
       <Card title="Tasks" count={project.tasks.length}>
         {project.tasks.length === 0 ? (
-          <p className="px-5 py-8 text-center text-xs text-[#8A8778]">No tasks yet.</p>
+          <p className="px-5 py-8 text-center text-xs text-i-8a8a87">No tasks yet.</p>
         ) : (
-          <ul className="divide-y divide-[#F1EFE8]">
+          <ul className="divide-y divide-l-f1f1ef">
             {project.tasks.map((t) => {
               const isMine = t.assignees.some((a) => a.id === currentUserId)
               const canEditTask = canManage || isMine
@@ -227,20 +227,20 @@ export function ProjectDetailView({
                 <li key={t.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
                   <span
                     className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                      t.priority === 'HIGH' ? 'bg-[#C1443B]'
-                        : t.priority === 'MEDIUM' ? 'bg-[#D89B3C]' : 'bg-[#C9C6B8]'
+                      t.priority === 'HIGH' ? 'bg-s-c2413a'
+                        : t.priority === 'MEDIUM' ? 'bg-s-e0a040' : 'bg-s-c9c9c6'
                     }`}
                   />
                   <div className="min-w-0 flex-1">
                     <Link
-                      href={`/dashboard/tasks/${t.id}`}
-                      className={`block truncate text-sm transition hover:text-[#C1502E] ${
-                        t.status === 'DONE' ? 'text-[#8A8778] line-through' : 'text-[#26251F]'
+                      href={`/dashboard/tasks?task=${t.id}`}
+                      className={`block truncate text-sm transition hover:text-i-3e7a2e ${
+                        t.status === 'DONE' ? 'text-i-8a8a87 line-through' : 'text-i-1f1f1e'
                       }`}
                     >
                       {t.title}
                     </Link>
-                    <p className="text-xs text-[#8A8778]">
+                    <p className="text-xs text-i-8a8a87">
                       {t.assignees.length === 0
                         ? 'Unassigned'
                         : t.assignees.map((a) => a.name).join(', ')}
@@ -280,7 +280,7 @@ export function ProjectDetailView({
                         if (!window.confirm(`Delete "${t.title}"? This cannot be undone.`)) return
                         run(() => deleteTask(t.id))
                       }}
-                      className="rounded p-1.5 text-[#C9C6B8] transition hover:bg-[#FBEAE6] hover:text-[#C1443B] disabled:opacity-40"
+                      className="rounded p-1.5 text-i-c9c9c6 transition hover:bg-s-fbe3e1 hover:text-i-c2413a disabled:opacity-40"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -313,7 +313,7 @@ export function ProjectDetailView({
                 return r
               })
             }}
-            className="flex gap-2 border-t border-[#F1EFE8] px-5 py-3.5"
+            className="flex gap-2 border-t border-l-f1f1ef px-5 py-3.5"
           >
             <input
               value={newTask}
@@ -332,7 +332,7 @@ export function ProjectDetailView({
             <button
               type="submit"
               disabled={pending}
-              className="flex items-center gap-1.5 rounded-lg border border-[#E8E5DC] px-3 py-2 text-sm font-medium text-[#6B6858] transition hover:border-[#C1502E]/40 hover:text-[#C1502E] disabled:opacity-60"
+              className="flex items-center gap-1.5 rounded-lg border border-l-ececea px-3 py-2 text-sm font-medium text-i-6e6e6b transition hover:border-l-d6d6d3 hover:text-i-3e7a2e disabled:opacity-60"
             >
               <Plus className="h-4 w-4" />
               Add
@@ -344,14 +344,14 @@ export function ProjectDetailView({
       {/* ------------------------------------------------------- revisions */}
       {project.revisions.length > 0 && (
         <Card title="Revisions" count={project.revisions.length}>
-          <ul className="divide-y divide-[#F1EFE8]">
+          <ul className="divide-y divide-l-f1f1ef">
             {project.revisions.map((r) => {
               const atLimit = r.revisionNumber >= r.revisionLimit
               return (
                 <li key={r.id} className="flex items-center gap-3 px-5 py-3">
-                  <RefreshCw className={`h-4 w-4 shrink-0 ${atLimit ? 'text-[#C1443B]' : 'text-[#C9C6B8]'}`} />
-                  <p className="min-w-0 flex-1 truncate text-sm text-[#26251F]">{r.itemType}</p>
-                  <span className={`text-xs tabular-nums ${atLimit ? 'font-medium text-[#C1443B]' : 'text-[#8A8778]'}`}>
+                  <RefreshCw className={`h-4 w-4 shrink-0 ${atLimit ? 'text-i-c2413a' : 'text-i-c9c9c6'}`} />
+                  <p className="min-w-0 flex-1 truncate text-sm text-i-1f1f1e">{r.itemType}</p>
+                  <span className={`text-xs tabular-nums ${atLimit ? 'font-medium text-i-c2413a' : 'text-i-8a8a87'}`}>
                     {r.revisionNumber} of {r.revisionLimit}
                     {atLimit && ' · limit reached'}
                   </span>
@@ -365,23 +365,23 @@ export function ProjectDetailView({
       {/* ------------------------------------------------------- approvals */}
       {project.approvals.length > 0 && (
         <Card title="Client approvals" count={project.approvals.length}>
-          <ul className="divide-y divide-[#F1EFE8]">
+          <ul className="divide-y divide-l-f1f1ef">
             {project.approvals.map((a) => (
               <li key={a.id} className="flex items-center gap-3 px-5 py-3">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm text-[#26251F]">{a.itemType}</p>
-                  {a.notes && <p className="truncate text-xs text-[#8A8778]">{a.notes}</p>}
+                  <p className="truncate text-sm text-i-1f1f1e">{a.itemType}</p>
+                  {a.notes && <p className="truncate text-xs text-i-8a8a87">{a.notes}</p>}
                 </div>
-                <span className="shrink-0 text-xs text-[#8A8778]">
+                <span className="shrink-0 text-xs text-i-8a8a87">
                   {a.reviewedAt ? formatDate(a.reviewedAt) : 'Awaiting review'}
                 </span>
                 <span
                   className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${
                     a.status === 'APPROVED'
-                      ? 'bg-[#E8F1EA] text-[#3F7A50]'
+                      ? 'bg-s-e3f4dc text-i-3e7a2e'
                       : a.status === 'CHANGES_REQUESTED'
-                        ? 'bg-[#FBEAE6] text-[#C1443B]'
-                        : 'bg-[#F1EFE8] text-[#6B6858]'
+                        ? 'bg-s-fbe3e1 text-i-c2413a'
+                        : 'bg-s-f1f1ef text-i-6e6e6b'
                   }`}
                 >
                   {a.status.replace('_', ' ').toLowerCase()}
@@ -392,12 +392,12 @@ export function ProjectDetailView({
         </Card>
       )}
 
-      <p className="px-1 text-xs text-[#8A8778]">
+      <p className="px-1 text-xs text-i-8a8a87">
         Created {formatDate(project.createdAt)} by {project.createdByName}
       </p>
 
       {error && (
-        <p role="alert" className="rounded-lg bg-[#FBEAE6] px-3.5 py-2.5 text-sm text-[#C1443B]">
+        <p role="alert" className="rounded-lg bg-s-fbe3e1 px-3.5 py-2.5 text-sm text-i-c2413a">
           {error}
         </p>
       )}

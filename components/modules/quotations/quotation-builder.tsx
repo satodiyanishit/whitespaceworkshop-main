@@ -163,16 +163,16 @@ export function QuotationBuilder({
   }
 
   const field =
-    'w-full rounded-lg border border-[#E8E5DC] bg-white px-3 py-2 text-sm text-[#26251F] outline-none transition focus:border-[#C1502E] focus:ring-2 focus:ring-[#C1502E]/20'
-  const label = 'mb-1.5 block text-sm font-medium text-[#26251F]'
+    'w-full rounded-lg border border-l-ececea bg-s-ffffff px-3 py-2 text-sm text-i-1f1f1e outline-none transition focus:border-l-2a2a29 focus:ring-2 focus:ring-l-2a2a29/20'
+  const label = 'mb-1.5 block text-sm font-medium text-i-1f1f1e'
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <div className="rounded-xl border border-[#E8E5DC] bg-white p-5">
+      <div className="rounded-2xl border border-l-ececea bg-s-ffffff p-5">
         <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
           <div>
             <label htmlFor="clientName" className={label}>
-              Name <span className="text-[#C1502E]">*</span>
+              Name <span className="text-i-3e7a2e">*</span>
             </label>
             <input
               id="clientName"
@@ -182,12 +182,12 @@ export function QuotationBuilder({
               placeholder="e.g. IIA Saurashtra"
               className={field}
             />
-            <p className="mt-1 text-xs text-[#8A8778]">Printed on the PDF as “For …”.</p>
+            <p className="mt-1 text-xs text-i-8a8a87">Printed on the PDF as “For …”.</p>
           </div>
 
           <div>
             <label htmlFor="reference" className={label}>
-              Reference <span className="font-normal text-[#8A8778]">(optional)</span>
+              Reference <span className="font-normal text-i-8a8a87">(optional)</span>
             </label>
             <input
               id="reference"
@@ -196,13 +196,13 @@ export function QuotationBuilder({
               placeholder="Who referred them?"
               className={field}
             />
-            <p className="mt-1 text-xs text-[#8A8778]">Leave blank for a direct client.</p>
+            <p className="mt-1 text-xs text-i-8a8a87">Leave blank for a direct client.</p>
           </div>
 
         </div>
 
         {editing && (
-          <div className="mt-4 grid gap-4 border-t border-[#F1EFE8] pt-4 sm:grid-cols-2">
+          <div className="mt-4 grid gap-4 border-t border-l-f1f1ef pt-4 sm:grid-cols-2">
             <div>
               <label htmlFor="qdate" className={label}>Quotation date</label>
               <input
@@ -212,11 +212,11 @@ export function QuotationBuilder({
                 onChange={(e) => setQuotationDate(e.target.value)}
                 className={field}
               />
-              <p className="mt-1 text-xs text-[#8A8778]">The date printed on the PDF.</p>
+              <p className="mt-1 text-xs text-i-8a8a87">The date printed on the PDF.</p>
             </div>
             <div>
               <label htmlFor="discount" className={label}>
-                Discount (₹) <span className="font-normal text-[#8A8778]">(optional)</span>
+                Discount (₹) <span className="font-normal text-i-8a8a87">(optional)</span>
               </label>
               <input
                 id="discount"
@@ -228,19 +228,19 @@ export function QuotationBuilder({
                 placeholder="0.00"
                 className={field}
               />
-              <p className="mt-1 text-xs text-[#8A8778]">Taken off the subtotal.</p>
+              <p className="mt-1 text-xs text-i-8a8a87">Taken off the subtotal.</p>
             </div>
           </div>
         )}
       </div>
 
-      <div className="rounded-xl border border-[#E8E5DC] bg-white">
-        <div className="flex items-center justify-between border-b border-[#F1EFE8] px-5 py-3.5">
-          <h2 className="text-sm font-medium text-[#26251F]">Line items</h2>
+      <div className="rounded-2xl border border-l-ececea bg-s-ffffff">
+        <div className="flex items-center justify-between border-b border-l-f1f1ef px-5 py-3.5">
+          <h2 className="text-sm font-medium text-i-1f1f1e">Line items</h2>
           <button
             type="button"
             onClick={() => update({ rows: [...rows, emptyRow()] })}
-            className="flex items-center gap-1.5 rounded-lg border border-[#E8E5DC] px-2.5 py-1.5 text-xs font-medium text-[#6B6858] transition hover:border-[#C1502E]/40 hover:text-[#C1502E]"
+            className="flex items-center gap-1.5 rounded-lg border border-l-ececea px-2.5 py-1.5 text-xs font-medium text-i-6e6e6b transition hover:border-l-d6d6d3 hover:text-i-3e7a2e"
           >
             <Plus className="h-3.5 w-3.5" />
             Add item
@@ -250,7 +250,7 @@ export function QuotationBuilder({
         <div className="overflow-x-auto">
           <table className="w-full min-w-[620px] text-sm">
             <thead>
-              <tr className="border-b border-[#F1EFE8] text-left text-xs text-[#8A8778]">
+              <tr className="border-b border-l-f1f1ef text-left text-xs text-i-8a8a87">
                 <th className="px-5 py-2.5 font-medium">Description</th>
                 <th className="w-24 px-3 py-2.5 font-medium">Qty</th>
                 <th className="w-36 px-3 py-2.5 font-medium">Rate</th>
@@ -258,7 +258,7 @@ export function QuotationBuilder({
                 <th className="w-12 px-3 py-2.5" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F1EFE8]">
+            <tbody className="divide-y divide-l-f1f1ef">
               {rows.map((r) => (
                 <tr key={r.key}>
                   <td className="space-y-1.5 px-5 py-2">
@@ -281,9 +281,9 @@ export function QuotationBuilder({
                       options={services.map((s) => ({ value: s.id, label: s.name }))}
                     />
                     {services.length === 0 && (
-                      <p className="text-xs text-[#8A8778]">
+                      <p className="text-xs text-i-8a8a87">
                         No services yet —{' '}
-                        <Link href="/dashboard/services" className="text-[#C1502E] hover:underline">
+                        <Link href="/dashboard/services" className="text-i-3e7a2e hover:underline">
                           add them on the Services page
                         </Link>{' '}
                         to pick one here.
@@ -318,7 +318,7 @@ export function QuotationBuilder({
                       className={field}
                     />
                   </td>
-                  <td className="px-3 py-2 text-right tabular-nums text-[#26251F]">
+                  <td className="px-3 py-2 text-right tabular-nums text-i-1f1f1e">
                     {inrExact(num(r.quantity) * num(r.rate))}
                   </td>
                   <td className="px-3 py-2 text-right">
@@ -327,7 +327,7 @@ export function QuotationBuilder({
                       onClick={() => removeRow(r.key)}
                       disabled={rows.length === 1}
                       aria-label="Remove line item"
-                      className="rounded p-1.5 text-[#C9C6B8] transition hover:bg-[#FBEAE6] hover:text-[#C1443B] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-[#C9C6B8]"
+                      className="rounded p-1.5 text-i-c9c9c6 transition hover:bg-s-fbe3e1 hover:text-i-c2413a disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-i-c9c9c6"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -338,21 +338,21 @@ export function QuotationBuilder({
           </table>
         </div>
 
-        <div className="flex justify-end border-t border-[#F1EFE8] px-5 py-4">
+        <div className="flex justify-end border-t border-l-f1f1ef px-5 py-4">
           <dl className="w-full max-w-xs space-y-1.5 text-sm">
             <div className="flex justify-between">
-              <dt className="text-[#8A8778]">Subtotal</dt>
-              <dd className="tabular-nums text-[#26251F]">{inrExact(totals.subtotal)}</dd>
+              <dt className="text-i-8a8a87">Subtotal</dt>
+              <dd className="tabular-nums text-i-1f1f1e">{inrExact(totals.subtotal)}</dd>
             </div>
             {totals.discount > 0 && (
               <div className="flex justify-between">
-                <dt className="text-[#8A8778]">Discount</dt>
-                <dd className="tabular-nums text-[#26251F]">−{inrExact(totals.discount)}</dd>
+                <dt className="text-i-8a8a87">Discount</dt>
+                <dd className="tabular-nums text-i-1f1f1e">−{inrExact(totals.discount)}</dd>
               </div>
             )}
-            <div className="flex justify-between border-t border-[#F1EFE8] pt-1.5">
-              <dt className="font-medium text-[#26251F]">Total</dt>
-              <dd className="text-base font-semibold tabular-nums text-[#26251F]">
+            <div className="flex justify-between border-t border-l-f1f1ef pt-1.5">
+              <dt className="font-medium text-i-1f1f1e">Total</dt>
+              <dd className="text-base font-semibold tabular-nums text-i-1f1f1e">
                 {inrExact(totals.total)}
               </dd>
             </div>
@@ -360,7 +360,7 @@ export function QuotationBuilder({
         </div>
       </div>
 
-      <div className="rounded-xl border border-[#E8E5DC] bg-white p-5">
+      <div className="rounded-2xl border border-l-ececea bg-s-ffffff p-5">
         <label htmlFor="terms" className={label}>Terms &amp; notes</label>
         <textarea
           id="terms"
@@ -373,7 +373,7 @@ export function QuotationBuilder({
       </div>
 
       {error && (
-        <p role="alert" className="rounded-lg bg-[#FBEAE6] px-3.5 py-2.5 text-sm text-[#C1443B]">
+        <p role="alert" className="rounded-lg bg-s-fbe3e1 px-3.5 py-2.5 text-sm text-i-c2413a">
           {error}
         </p>
       )}
@@ -381,14 +381,14 @@ export function QuotationBuilder({
       <div className="flex items-center justify-end gap-3">
         <Link
           href={initial ? `/dashboard/quotations/${initial.id}` : '/dashboard/quotations'}
-          className="rounded-lg border border-[#E8E5DC] px-3.5 py-2 text-sm font-medium text-[#6B6858] transition hover:bg-[#FAF9F6]"
+          className="rounded-lg border border-l-ececea px-3.5 py-2 text-sm font-medium text-i-6e6e6b transition hover:bg-s-f7f7f6"
         >
           Cancel
         </Link>
         <button
           type="submit"
           disabled={pending}
-          className="rounded-lg bg-[#C1502E] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#A8431F] disabled:opacity-60"
+          className="rounded-lg bg-s-2a2a29 px-4 py-2 text-sm font-medium text-white transition hover:bg-s-000000 disabled:opacity-60"
         >
           {editing
             ? pending ? 'Saving…' : 'Save changes'

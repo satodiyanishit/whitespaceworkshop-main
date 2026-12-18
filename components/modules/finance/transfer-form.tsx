@@ -7,10 +7,12 @@ import { addTransfer } from '@/lib/actions/finance'
 import { inr } from '@/lib/format'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { useFormDraft } from '@/lib/use-form-draft'
+import { motion } from 'motion/react'
+import { MODAL_OVERLAY, MODAL_PANEL } from '@/components/ui/motion'
 
 const field =
-  'w-full rounded-lg border border-[#E8E5DC] bg-white px-3 py-2 text-sm text-[#26251F] outline-none transition focus:border-[#C1502E] focus:ring-2 focus:ring-[#C1502E]/20'
-const label = 'mb-1.5 block text-sm font-medium text-[#26251F]'
+  'w-full rounded-lg border border-l-ececea bg-s-ffffff px-3 py-2 text-sm text-i-1f1f1e outline-none transition focus:border-l-2a2a29 focus:ring-2 focus:ring-l-2a2a29/20'
+const label = 'mb-1.5 block text-sm font-medium text-i-1f1f1e'
 
 function today() {
   const d = new Date()
@@ -83,23 +85,25 @@ export function TransferForm({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#1F1E1B]/40 p-4 sm:p-8"
+    <motion.div
+      {...MODAL_OVERLAY}
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-s-overlay/40 p-4 sm:p-8"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      <div
+      <motion.div
+        {...MODAL_PANEL}
         role="dialog"
         aria-modal="true"
         aria-labelledby="transfer-form-title"
-        className="w-full max-w-lg rounded-xl border border-[#E8E5DC] bg-white shadow-xl"
+        className="w-full max-w-lg rounded-2xl border border-l-ececea bg-s-ffffff shadow-xl"
       >
-        <div className="flex items-center justify-between border-b border-[#F1EFE8] px-5 py-3.5">
-          <h2 id="transfer-form-title" className="text-sm font-medium text-[#26251F]">New transfer</h2>
+        <div className="flex items-center justify-between border-b border-l-f1f1ef px-5 py-3.5">
+          <h2 id="transfer-form-title" className="text-sm font-medium text-i-1f1f1e">New transfer</h2>
           <button
             type="button" onClick={onClose} aria-label="Close"
-            className="rounded p-1 text-[#8A8778] transition hover:bg-[#FAF9F6] hover:text-[#26251F]"
+            className="rounded p-1 text-i-8a8a87 transition hover:bg-s-f7f7f6 hover:text-i-1f1f1e"
           >
             <X className="h-4 w-4" />
           </button>
@@ -109,13 +113,13 @@ export function TransferForm({
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="t-date" className={label}>
-                Date <span className="text-[#C1502E]">*</span>
+                Date <span className="text-i-3e7a2e">*</span>
               </label>
               <input id="t-date" type="date" value={date} onChange={(e) => update({ date: e.target.value })} className={field} />
             </div>
             <div>
               <label htmlFor="t-amount" className={label}>
-                Amount (₹) <span className="text-[#C1502E]">*</span>
+                Amount (₹) <span className="text-i-3e7a2e">*</span>
               </label>
               <input
                 id="t-amount" type="number" min="0" step="0.01" value={amount}
@@ -127,7 +131,7 @@ export function TransferForm({
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="t-from" className={label}>
-                From account <span className="text-[#C1502E]">*</span>
+                From account <span className="text-i-3e7a2e">*</span>
               </label>
               <SearchableSelect
                 id="t-from"
@@ -138,7 +142,7 @@ export function TransferForm({
             </div>
             <div>
               <label htmlFor="t-to" className={label}>
-                To account <span className="text-[#C1502E]">*</span>
+                To account <span className="text-i-3e7a2e">*</span>
               </label>
               <SearchableSelect
                 id="t-to"
@@ -162,11 +166,11 @@ export function TransferForm({
           </div>
 
           {value > 0 && from && to && from.id !== to.id && (
-            <div className="rounded-lg bg-[#FAF9F6] px-3.5 py-3 text-xs text-[#6B6858]">
+            <div className="rounded-lg bg-s-f7f7f6 px-3.5 py-3 text-xs text-i-6e6e6b">
               <p className="flex flex-wrap items-center gap-2">
-                <span className="font-medium text-[#C1443B]">{from.name} −{inr(value)}</span>
-                <ArrowRight className="h-3.5 w-3.5 text-[#C9C6B8]" />
-                <span className="font-medium text-[#3F7A50]">{to.name} +{inr(value)}</span>
+                <span className="font-medium text-i-c2413a">{from.name} −{inr(value)}</span>
+                <ArrowRight className="h-3.5 w-3.5 text-i-c9c9c6" />
+                <span className="font-medium text-i-3e7a2e">{to.name} +{inr(value)}</span>
               </p>
               <p className="mt-1.5">
                 Total balance is unchanged, and this is neither income nor an expense.
@@ -175,7 +179,7 @@ export function TransferForm({
           )}
 
           {error && (
-            <p role="alert" className="rounded-lg bg-[#FBEAE6] px-3.5 py-2.5 text-sm text-[#C1443B]">
+            <p role="alert" className="rounded-lg bg-s-fbe3e1 px-3.5 py-2.5 text-sm text-i-c2413a">
               {error}
             </p>
           )}
@@ -183,19 +187,19 @@ export function TransferForm({
           <div className="flex justify-end gap-2 pt-1">
             <button
               type="button" onClick={onClose}
-              className="rounded-lg border border-[#E8E5DC] px-3.5 py-2 text-sm font-medium text-[#6B6858] transition hover:bg-[#FAF9F6]"
+              className="rounded-lg border border-l-ececea px-3.5 py-2 text-sm font-medium text-i-6e6e6b transition hover:bg-s-f7f7f6"
             >
               Cancel
             </button>
             <button
               type="submit" disabled={pending}
-              className="rounded-lg bg-[#C1502E] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#A8431F] disabled:opacity-60"
+              className="rounded-lg bg-s-2a2a29 px-4 py-2 text-sm font-medium text-white transition hover:bg-s-000000 disabled:opacity-60"
             >
               {pending ? 'Saving…' : 'Save transfer'}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   )
 }

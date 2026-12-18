@@ -22,27 +22,27 @@ export default async function FinanceAccountPage({
     <div className="space-y-5">
       <Link
         href="/dashboard/finance/accounts"
-        className="inline-flex items-center gap-1.5 text-sm text-[#8A8778] transition hover:text-[#C1502E]"
+        className="inline-flex items-center gap-1.5 text-sm text-i-8a8a87 transition hover:text-i-3e7a2e"
       >
         <ArrowLeft className="h-4 w-4" />
         Accounts
       </Link>
 
-      <div className="rounded-xl border border-[#E8E5DC] bg-white p-5">
-        <h2 className="text-sm font-medium text-[#8A8778]">{account.name}</h2>
-        <p className="mt-1 text-3xl font-semibold tabular-nums text-[#26251F]">
+      <div className="rounded-2xl border border-l-ececea bg-s-ffffff p-5">
+        <h2 className="text-sm font-medium text-i-8a8a87">{account.name}</h2>
+        <p className="mt-1 text-3xl font-semibold tabular-nums text-i-1f1f1e">
           {inr(account.balance)}
         </p>
-        <p className="mt-0.5 text-xs text-[#8A8778]">Current balance</p>
+        <p className="mt-0.5 text-xs text-i-8a8a87">Current balance</p>
 
-        <dl className="mt-5 grid gap-4 border-t border-[#F1EFE8] pt-4 sm:grid-cols-4">
+        <dl className="mt-5 grid gap-4 border-t border-l-f1f1ef pt-4 sm:grid-cols-4">
           <Stat label="Opening balance" value={inr(account.openingBalance)} hint={formatDate(account.openingDate)} />
-          <Stat label="Total money in" value={inr(account.moneyIn)} tone="text-[#3F7A50]" />
-          <Stat label="Total money out" value={inr(account.moneyOut)} tone="text-[#C1443B]" />
+          <Stat label="Total money in" value={inr(account.moneyIn)} tone="text-i-3e7a2e" />
+          <Stat label="Total money out" value={inr(account.moneyOut)} tone="text-i-c2413a" />
           <Stat label="Transactions" value={String(account.transactionCount)} />
         </dl>
 
-        <div className="mt-4 border-t border-[#F1EFE8] pt-4">
+        <div className="mt-4 border-t border-l-f1f1ef pt-4">
           <OpeningBalanceForm
             accountId={account.id}
             openingBalance={account.openingBalance}
@@ -53,10 +53,10 @@ export default async function FinanceAccountPage({
 
       <section>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-medium text-[#26251F]">Recent transactions</h2>
+          <h2 className="text-sm font-medium text-i-1f1f1e">Recent transactions</h2>
           <Link
             href={`/dashboard/finance/statements?account=${account.id}`}
-            className="text-xs font-medium text-[#C1502E] hover:underline"
+            className="text-xs font-medium text-i-3e7a2e hover:underline"
           >
             Full statement
           </Link>
@@ -71,7 +71,7 @@ function Stat({
   label,
   value,
   hint,
-  tone = 'text-[#26251F]',
+  tone = 'text-i-1f1f1e',
 }: {
   label: string
   value: string
@@ -80,9 +80,9 @@ function Stat({
 }) {
   return (
     <div>
-      <dt className="text-xs text-[#8A8778]">{label}</dt>
+      <dt className="text-xs text-i-8a8a87">{label}</dt>
       <dd className={`mt-0.5 text-lg font-semibold tabular-nums ${tone}`}>{value}</dd>
-      {hint && <p className="text-xs text-[#C9C6B8]">{hint}</p>}
+      {hint && <p className="text-xs text-i-c9c9c6">{hint}</p>}
     </div>
   )
 }

@@ -14,8 +14,7 @@ export default async function TeamPage() {
   return (
     <div className="mx-auto max-w-4xl">
       <div className="mb-5">
-        <h1 className="text-xl font-semibold text-[#26251F]">Team &amp; Roles</h1>
-        <p className="mt-0.5 text-sm text-[#8A8778]">
+        <p className="text-[13.5px] text-i-7a7a77">
           Approve new sign-ups and decide what each person can reach. Only Super Admins
           see this page.
         </p>

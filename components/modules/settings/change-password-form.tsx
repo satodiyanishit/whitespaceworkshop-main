@@ -5,8 +5,8 @@ import { CheckCircle2 } from 'lucide-react'
 import { changeOwnPassword } from '@/lib/actions/account'
 
 const field =
-  'w-full rounded-lg border border-[#E8E5DC] bg-white px-3 py-2 text-sm text-[#26251F] outline-none transition focus:border-[#C1502E] focus:ring-2 focus:ring-[#C1502E]/20'
-const label = 'mb-1.5 block text-sm font-medium text-[#26251F]'
+  'w-full rounded-lg border border-l-ececea bg-s-ffffff px-3 py-2 text-sm text-i-1f1f1e outline-none transition focus:border-l-2a2a29 focus:ring-2 focus:ring-l-2a2a29/20'
+const label = 'mb-1.5 block text-sm font-medium text-i-1f1f1e'
 
 export function ChangePasswordForm() {
   const [pending, startTransition] = useTransition()
@@ -36,9 +36,9 @@ export function ChangePasswordForm() {
   }
 
   return (
-    <form onSubmit={submit} className="rounded-xl border border-[#E8E5DC] bg-white p-5">
-      <h2 className="text-sm font-medium text-[#26251F]">Change password</h2>
-      <p className="mt-0.5 mb-4 text-xs text-[#8A8778]">
+    <form onSubmit={submit} className="rounded-2xl border border-l-ececea bg-s-ffffff p-5">
+      <h2 className="text-sm font-medium text-i-1f1f1e">Change password</h2>
+      <p className="mt-0.5 mb-4 text-xs text-i-8a8a87">
         Forgotten your password and can&apos;t sign in? Ask a Super Admin to set a temporary
         one for you from Team &amp; Roles.
       </p>
@@ -68,7 +68,7 @@ export function ChangePasswordForm() {
               onChange={(e) => setNewPassword(e.target.value)}
               className={field}
             />
-            <p className="mt-1 text-xs text-[#8A8778]">At least 8 characters.</p>
+            <p className="mt-1 text-xs text-i-8a8a87">At least 8 characters.</p>
           </div>
 
           <div>
@@ -86,13 +86,13 @@ export function ChangePasswordForm() {
       </div>
 
       {error && (
-        <p role="alert" className="mt-4 rounded-lg bg-[#FBEAE6] px-3.5 py-2.5 text-sm text-[#C1443B]">
+        <p role="alert" className="mt-4 rounded-lg bg-s-fbe3e1 px-3.5 py-2.5 text-sm text-i-c2413a">
           {error}
         </p>
       )}
 
       {done && (
-        <p role="status" className="mt-4 flex items-center gap-2 rounded-lg bg-[#E9F2EC] px-3.5 py-2.5 text-sm text-[#3F7A50]">
+        <p role="status" className="mt-4 flex items-center gap-2 rounded-lg bg-s-e3f4dc px-3.5 py-2.5 text-sm text-i-3e7a2e">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           Password changed. Use it next time you sign in.
         </p>
@@ -102,7 +102,7 @@ export function ChangePasswordForm() {
         <button
           type="submit"
           disabled={pending}
-          className="rounded-lg bg-[#C1502E] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#A8431F] disabled:opacity-60"
+          className="rounded-lg bg-s-2a2a29 px-4 py-2 text-sm font-medium text-white transition hover:bg-s-000000 disabled:opacity-60"
         >
           {pending ? 'Saving…' : 'Change password'}
         </button>

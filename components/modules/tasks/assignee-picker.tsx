@@ -98,8 +98,8 @@ export function AssigneePicker({
   // A fixed width, so every card's control lines up whatever names it holds.
   const trigger =
     size === 'md'
-      ? 'w-full rounded-lg border border-[#E8E5DC] bg-white px-3 py-2 text-sm'
-      : 'w-full rounded border border-[#E8E5DC] bg-white px-1.5 py-1 text-xs'
+      ? 'w-full rounded-lg border border-l-ececea bg-s-ffffff px-3 py-2 text-sm'
+      : 'w-full rounded border border-l-ececea bg-s-ffffff px-1.5 py-1 text-xs'
 
   return (
     <div className="relative" ref={box}>
@@ -114,39 +114,39 @@ export function AssigneePicker({
         aria-expanded={open}
         aria-label={`Assigned to ${label}`}
         onDragStart={(e) => e.preventDefault()}
-        className={`flex items-center gap-1 text-[#6B6858] outline-none transition hover:border-[#C1502E]/40 focus-visible:border-[#C1502E] disabled:opacity-50 ${trigger}`}
+        className={`flex items-center gap-1 text-i-6e6e6b outline-none transition hover:border-l-d6d6d3 focus-visible:border-l-2a2a29 disabled:opacity-50 ${trigger}`}
       >
-        <Users className="h-3 w-3 shrink-0 text-[#C9C6B8]" />
+        <Users className="h-3 w-3 shrink-0 text-i-c9c9c6" />
         <span className="min-w-0 flex-1 truncate text-left">{label}</span>
-        <ChevronDown className="h-3 w-3 shrink-0 text-[#C9C6B8]" />
+        <ChevronDown className="h-3 w-3 shrink-0 text-i-c9c9c6" />
       </button>
 
       {open && (
         <div
-          className={`absolute z-30 max-h-60 w-56 overflow-y-auto rounded-lg border border-[#E8E5DC] bg-white py-1 shadow-lg ${
+          className={`absolute z-30 max-h-60 w-56 overflow-y-auto rounded-lg border border-l-ececea bg-s-ffffff py-1 shadow-lg ${
             placement.align === 'right' ? 'right-0' : 'left-0'
           } ${placement.up ? 'bottom-full mb-1' : 'top-full mt-1'}`}
         >
           {showSearch && (
-            <div className="sticky top-0 border-b border-[#F1EFE8] bg-white">
+            <div className="sticky top-0 border-b border-l-f1f1ef bg-s-ffffff">
               <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#C9C6B8]" />
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-i-c9c9c6" />
                 <input
                   autoFocus
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search…"
                   aria-label="Search people"
-                  className="w-full bg-white py-2 pl-8 pr-3 text-sm text-[#26251F] outline-none placeholder:text-[#C9C6B8]"
+                  className="w-full bg-s-ffffff py-2 pl-8 pr-3 text-sm text-i-1f1f1e outline-none placeholder:text-i-c9c9c6"
                 />
               </div>
             </div>
           )}
 
           {options.length === 0 ? (
-            <p className="px-3 py-2 text-xs text-[#8A8778]">Nobody to assign yet.</p>
+            <p className="px-3 py-2 text-xs text-i-8a8a87">Nobody to assign yet.</p>
           ) : matching.length === 0 ? (
-            <p className="px-3 py-3 text-xs text-[#8A8778]">Nobody matches “{query}”.</p>
+            <p className="px-3 py-3 text-xs text-i-8a8a87">Nobody matches “{query}”.</p>
           ) : (
             matching.map((o) => {
               const isOn = selected.includes(o.id)
@@ -155,18 +155,18 @@ export function AssigneePicker({
                   key={o.id}
                   type="button"
                   onClick={() => toggle(o.id)}
-                  className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-[#26251F] transition hover:bg-[#FAF9F6]"
+                  className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-i-1f1f1e transition hover:bg-s-f7f7f6"
                 >
                   <span
                     className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
-                      isOn ? 'border-[#C1502E] bg-[#C1502E] text-white' : 'border-[#C9C6B8] text-transparent'
+                      isOn ? 'border-l-2a2a29 bg-s-2a2a29 text-white' : 'border-l-c9c9c6 text-transparent'
                     }`}
                   >
                     <Check className="h-3 w-3" strokeWidth={3} />
                   </span>
                   <span className="truncate">
                     {o.name}
-                    {o.id === currentUserId && <span className="text-[#8A8778]"> (you)</span>}
+                    {o.id === currentUserId && <span className="text-i-8a8a87"> (you)</span>}
                   </span>
                 </button>
               )

@@ -16,18 +16,18 @@ export function BalanceReveal({ children }: { children: ReactNode }) {
 
   if (!shown) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-[#E8E5DC] bg-white py-12 text-center">
-        <EyeOff className="h-6 w-6 text-[#C9C6B8]" />
+      <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-l-ececea bg-s-ffffff py-12 text-center">
+        <EyeOff className="h-6 w-6 text-i-c9c9c6" />
         <div>
-          <p className="text-sm font-medium text-[#26251F]">Balances are hidden</p>
-          <p className="mt-0.5 text-xs text-[#8A8778]">
+          <p className="text-sm font-medium text-i-1f1f1e">Balances are hidden</p>
+          <p className="mt-0.5 text-xs text-i-8a8a87">
             They stay hidden until you ask, and hide again when you leave this page.
           </p>
         </div>
         <button
           type="button"
           onClick={() => setShown(true)}
-          className="mt-1 flex items-center gap-1.5 rounded-lg bg-[#C1502E] px-3.5 py-2 text-sm font-medium text-white transition hover:bg-[#A8431F]"
+          className="mt-1 flex items-center gap-1.5 rounded-lg bg-s-2a2a29 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-s-000000"
         >
           <Eye className="h-4 w-4" />
           Show balances
@@ -42,7 +42,7 @@ export function BalanceReveal({ children }: { children: ReactNode }) {
         <button
           type="button"
           onClick={() => setShown(false)}
-          className="flex items-center gap-1.5 rounded-lg border border-[#E8E5DC] bg-white px-3 py-1.5 text-xs font-medium text-[#6B6858] transition hover:border-[#C1502E]/40 hover:text-[#C1502E]"
+          className="flex items-center gap-1.5 rounded-lg border border-l-ececea bg-s-ffffff px-3 py-1.5 text-xs font-medium text-i-6e6e6b transition hover:border-l-d6d6d3 hover:text-i-3e7a2e"
         >
           <EyeOff className="h-3.5 w-3.5" />
           Hide balances

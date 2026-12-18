@@ -33,14 +33,14 @@ export default async function EditQuotationPage({
     <div className="mx-auto max-w-4xl">
       <Link
         href={`/dashboard/quotations/${id}`}
-        className="mb-4 inline-flex items-center gap-1.5 text-sm text-[#8A8778] transition hover:text-[#C1502E]"
+        className="mb-4 inline-flex items-center gap-1.5 text-sm text-i-8a8a87 transition hover:text-i-3e7a2e"
       >
         <ArrowLeft className="h-4 w-4" />
         {quotation.quotationNumber}
       </Link>
 
-      <h1 className="text-xl font-semibold text-[#26251F]">Edit {quotation.quotationNumber}</h1>
-      <p className="mt-0.5 mb-5 text-sm text-[#8A8778]">
+      <h1 className="text-xl font-medium tracking-tight text-i-1f1f1e">Edit {quotation.quotationNumber}</h1>
+      <p className="mt-0.5 mb-5 text-sm text-i-8a8a87">
         Change anything here, including the discount and the date printed on the PDF.
       </p>
 

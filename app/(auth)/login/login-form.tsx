@@ -74,7 +74,7 @@ export function LoginForm() {
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-[#C1443B]">
+        <p role="alert" className="text-sm text-i-c2413a">
           {error}
         </p>
       )}

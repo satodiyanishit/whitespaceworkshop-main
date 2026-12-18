@@ -82,7 +82,7 @@ export function RecycleBinList({ items }: { items: DeletedItem[] }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-[#8A8778]">
+        <p className="text-sm text-i-8a8a87">
           {items.length === 0
             ? 'Nothing deleted'
             : `${items.length} deleted item${items.length === 1 ? '' : 's'}, newest first`}
@@ -92,7 +92,7 @@ export function RecycleBinList({ items }: { items: DeletedItem[] }) {
             type="button"
             disabled={pending}
             onClick={empty}
-            className="flex items-center gap-1.5 rounded-lg border border-[#E8E5DC] px-3.5 py-2 text-sm font-medium text-[#6B6858] transition hover:border-[#C1443B]/40 hover:text-[#C1443B] disabled:opacity-60"
+            className="flex items-center gap-1.5 rounded-lg border border-l-ececea px-3.5 py-2 text-sm font-medium text-i-6e6e6b transition hover:border-l-c2413a/40 hover:text-i-c2413a disabled:opacity-60"
           >
             <Trash2 className="h-4 w-4" />
             Empty recycle bin
@@ -101,57 +101,57 @@ export function RecycleBinList({ items }: { items: DeletedItem[] }) {
       </div>
 
       {error && (
-        <p role="alert" className="rounded-lg bg-[#FBEAE6] px-3.5 py-2.5 text-sm text-[#C1443B]">
+        <p role="alert" className="rounded-lg bg-s-fbe3e1 px-3.5 py-2.5 text-sm text-i-c2413a">
           {error}
         </p>
       )}
 
       {note && (
-        <p role="status" className="rounded-lg bg-[#E9F2EC] px-3.5 py-2.5 text-sm text-[#3F7A50]">
+        <p role="status" className="rounded-lg bg-s-e3f4dc px-3.5 py-2.5 text-sm text-i-3e7a2e">
           {note}
         </p>
       )}
 
       {items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-[#E8E5DC] bg-white py-16 text-center">
-          <Trash2 className="h-6 w-6 text-[#C9C6B8]" />
+        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-l-ececea bg-s-ffffff py-16 text-center">
+          <Trash2 className="h-6 w-6 text-i-c9c9c6" />
           <div>
-            <p className="text-sm font-medium text-[#26251F]">The recycle bin is empty</p>
-            <p className="mt-0.5 text-xs text-[#8A8778]">
+            <p className="text-sm font-medium text-i-1f1f1e">The recycle bin is empty</p>
+            <p className="mt-0.5 text-xs text-i-8a8a87">
               Deleted tasks, todos, clients, quotations, projects and services land here,
               whoever deleted them.
             </p>
           </div>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-[#E8E5DC] bg-white">
+        <div className="overflow-x-auto rounded-2xl border border-l-ececea bg-s-ffffff">
           <table className="w-full min-w-[760px] text-sm">
             <thead>
-              <tr className="border-b border-[#F1EFE8] text-left text-xs text-[#8A8778]">
+              <tr className="border-b border-l-f1f1ef text-left text-xs text-i-8a8a87">
                 <th className="px-4 py-3 font-medium">Item</th>
                 <th className="px-4 py-3 font-medium">Belonged to</th>
                 <th className="px-4 py-3 font-medium">Deleted</th>
                 <th className="w-52 px-4 py-3" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F1EFE8]">
+            <tbody className="divide-y divide-l-f1f1ef">
               {items.map((item) => {
                 const Icon = KIND_ICON[item.kind]
                 return (
-                  <tr key={`${item.kind}-${item.id}`} className="transition hover:bg-[#FAF9F6]">
+                  <tr key={`${item.kind}-${item.id}`} className="transition hover:bg-s-f7f7f6">
                     <td className="px-4 py-3">
-                      <p className="flex items-center gap-2 font-medium text-[#26251F]">
-                        <Icon className="h-3.5 w-3.5 shrink-0 text-[#C9C6B8]" />
+                      <p className="flex items-center gap-2 font-medium text-i-1f1f1e">
+                        <Icon className="h-3.5 w-3.5 shrink-0 text-i-c9c9c6" />
                         {item.title}
                       </p>
-                      <p className="mt-0.5 text-xs text-[#8A8778]">
+                      <p className="mt-0.5 text-xs text-i-8a8a87">
                         {KIND_LABEL[item.kind]} · {item.context}
                       </p>
                     </td>
-                    <td className="px-4 py-3 text-xs text-[#6B6858]">{item.ownerNames}</td>
+                    <td className="px-4 py-3 text-xs text-i-6e6e6b">{item.ownerNames}</td>
                     <td className="px-4 py-3">
-                      <p className="tabular-nums text-[#6B6858]">{formatDateTime(item.deletedAt)}</p>
-                      <p className="text-xs text-[#8A8778]">by {item.deletedByName}</p>
+                      <p className="tabular-nums text-i-6e6e6b">{formatDateTime(item.deletedAt)}</p>
+                      <p className="text-xs text-i-8a8a87">by {item.deletedByName}</p>
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1.5">
@@ -164,7 +164,7 @@ export function RecycleBinList({ items }: { items: DeletedItem[] }) {
                               `"${item.title}" is back.`
                             )
                           }
-                          className="flex items-center gap-1 rounded-lg bg-[#3F7A50] px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-[#356544] disabled:opacity-50"
+                          className="flex items-center gap-1 rounded-lg bg-s-3e7a2e px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-s-2f5f22 disabled:opacity-50"
                         >
                           <RotateCcw className="h-3.5 w-3.5" />
                           Restore
@@ -173,7 +173,7 @@ export function RecycleBinList({ items }: { items: DeletedItem[] }) {
                           type="button"
                           disabled={pending}
                           onClick={() => purge(item)}
-                          className="flex items-center gap-1 rounded-lg border border-[#E8E5DC] px-2.5 py-1.5 text-xs font-medium text-[#6B6858] transition hover:border-[#C1443B]/40 hover:text-[#C1443B] disabled:opacity-50"
+                          className="flex items-center gap-1 rounded-lg border border-l-ececea px-2.5 py-1.5 text-xs font-medium text-i-6e6e6b transition hover:border-l-c2413a/40 hover:text-i-c2413a disabled:opacity-50"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           Delete

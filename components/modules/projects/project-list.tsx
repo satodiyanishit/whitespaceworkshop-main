@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, Search, FolderKanban, Users, Pencil, Trash2 } from 'lucide-react'
+import { Plus, Search, FolderKanban, Pencil, Trash2, Calendar } from 'lucide-react'
 import type { ProjectStatus, ProjectType } from '@prisma/client'
 import { deleteProject } from '@/lib/actions/projects'
 import { ProjectForm, type ProjectDraft } from './project-form'
@@ -15,6 +15,9 @@ import {
   STATUS_LABEL,
   TYPE_LABEL,
 } from './badges'
+import { AvatarStack, Chip, ChipDivider, ProgressBar } from '@/components/ui/kit'
+import { formatDateShort, inr } from '@/lib/format'
+import { AnimatePresence } from 'motion/react'
 
 type Row = {
   id: string
@@ -24,7 +27,11 @@ type Row = {
   clientId: string
   clientName: string
   startDate: Date | string | null
+  deadline: Date | string | null
   taskCount: number
+  doneTasks: number
+  /** Super Admin only — null for everyone else, stripped on the server. */
+  projectValue: number | null
   assignees: { id: string; name: string }[]
 }
 
@@ -83,70 +90,67 @@ export function ProjectList({
 
   const pill = (active: boolean) =>
     `rounded-md px-3 py-1.5 text-sm transition ${
-      active ? 'bg-[#26251F] font-medium text-white' : 'text-[#6B6858] hover:bg-[#FAF9F6]'
+      active ? 'bg-s-1f1f1e font-medium text-white' : 'text-i-6e6e6b hover:bg-s-f7f7f6'
     }`
 
   return (
     <div>
-      {/* Filters */}
-      <div className="mb-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <nav className="flex flex-wrap gap-1 rounded-lg border border-[#E8E5DC] bg-white p-1">
-            <Link href={buildHref(null, activeStatus)} className={pill(activeType === null)}>
-              All types
-            </Link>
-            {PROJECT_TYPES.map((t) => (
-              <Link key={t} href={buildHref(t, activeStatus)} className={pill(activeType === t)}>
-                {TYPE_LABEL[t]}
-              </Link>
-            ))}
-          </nav>
+      <div className="mb-[18px] flex flex-col gap-2.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Chip active={activeType === null} href={buildHref(null, activeStatus)}>
+            All types
+          </Chip>
+          {PROJECT_TYPES.map((t) => (
+            <Chip key={t} active={activeType === t} href={buildHref(t, activeStatus)}>
+              {TYPE_LABEL[t]}
+            </Chip>
+          ))}
+          <span className="flex-1" />
+
+          <label className="flex h-[30px] w-[220px] items-center gap-1.5 rounded-[9px] border border-l-e2e2e0 bg-s-ffffff px-2.5 text-[12.5px] focus-within:border-l-2a2a29">
+            <Search className="h-[13px] w-[13px] shrink-0 text-i-9a9a97" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search project or client"
+              aria-label="Search project or client"
+              className="w-full bg-transparent outline-none placeholder:text-i-9a9a97"
+            />
+          </label>
 
           {canManage && (
             <button
               type="button"
               onClick={() => setFormOpen(true)}
-              className="flex shrink-0 items-center gap-1.5 rounded-lg bg-[#C1502E] px-3.5 py-2 text-sm font-medium text-white transition hover:bg-[#A8431F]"
+              className="flex h-[30px] items-center gap-1.5 rounded-[9px] bg-s-2a2a29 px-3 text-[12.5px] font-medium text-white transition hover:bg-s-000000"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-3.5 w-3.5" />
               New project
             </button>
           )}
         </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Chip dark active={activeStatus === null} href={buildHref(activeType, null)}>
+            All stages
+          </Chip>
+          {PROJECT_STATUSES.map((st) => (
+            <Chip dark key={st} active={activeStatus === st} href={buildHref(activeType, st)}>
+              {STATUS_LABEL[st]}
+            </Chip>
+          ))}
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <nav className="flex flex-wrap gap-1 rounded-lg border border-[#E8E5DC] bg-white p-1">
-            <Link href={buildHref(activeType, null)} className={pill(activeStatus === null)}>
-              All stages
-            </Link>
-            {PROJECT_STATUSES.map((s) => (
-              <Link key={s} href={buildHref(activeType, s)} className={pill(activeStatus === s)}>
-                {STATUS_LABEL[s]}
-              </Link>
-            ))}
-          </nav>
-
-          <div className="relative w-64">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A8778]" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search project or client…"
-              className="w-full rounded-lg border border-[#E8E5DC] bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-[#C1502E] focus:ring-2 focus:ring-[#C1502E]/20"
-            />
-          </div>
         </div>
       </div>
 
       {visible.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-[#E8E5DC] bg-white py-16 text-center">
-          <FolderKanban className="h-6 w-6 text-[#C9C6B8]" />
+        <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-l-dadad8 py-16 text-center">
+          <FolderKanban className="h-6 w-6 text-i-c9c9c6" />
           <div>
-            <p className="text-sm font-medium text-[#26251F]">
+            <p className="text-sm font-medium text-i-1f1f1e">
               {projects.length === 0 ? 'No projects here' : 'Nothing matches that search'}
             </p>
-            <p className="mt-0.5 text-xs text-[#8A8778]">
+            <p className="mt-0.5 text-xs text-i-8a8a87">
               {projects.length === 0
                 ? canManage
                   ? 'Accept a quotation to create one, or add a project directly.'
@@ -156,74 +160,100 @@ export function ProjectList({
           </div>
         </div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {visible.map((p) => (
-            <div
-              key={p.id}
-              className="group relative flex flex-col rounded-xl border border-[#E8E5DC] bg-white p-4 transition hover:border-[#C1502E]/40 hover:shadow-sm"
-            >
-              {canManage && (
-                <div className="absolute right-3 top-3 flex items-center gap-0.5 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
-                  <button
-                    type="button"
-                    disabled={pending}
-                    onClick={() =>
-                      setEditing({
-                        id: p.id,
-                        title: p.title,
-                        clientId: p.clientId,
-                        type: p.type,
-                        startDate: p.startDate,
-                      })
-                    }
-                    title="Edit"
-                    aria-label={`Edit ${p.title}`}
-                    className="rounded p-1 text-[#C9C6B8] transition hover:bg-[#FAEDE8] hover:text-[#C1502E] disabled:opacity-40"
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={pending}
-                    onClick={() => remove(p)}
-                    title="Move to recycle bin"
-                    aria-label={`Delete ${p.title}`}
-                    className="rounded p-1 text-[#C9C6B8] transition hover:bg-[#FBEAE6] hover:text-[#C1443B] disabled:opacity-40"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              )}
-
-              <Link href={`/dashboard/projects/${p.id}`} className="flex flex-1 flex-col">
-                <div className="mb-2 flex items-start gap-2">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3">
+          {visible.map((p) => {
+            const pct = p.taskCount === 0 ? 0 : Math.round((p.doneTasks / p.taskCount) * 100)
+            return (
+              <article
+                key={p.id}
+                className="group relative flex flex-col gap-3 rounded-[14px] border border-l-ececea bg-s-ffffff px-4 py-3.5 transition hover:shadow-[0_2px_10px_rgba(0,0,0,.06)]"
+              >
+                <div className="flex items-center gap-1.5">
                   <ProjectTypeBadge type={p.type} />
                   <ProjectStatusBadge status={p.status} />
+                  <span className="flex-1" />
+                  {p.projectValue !== null && (
+                    <span className="text-xs tabular-nums text-i-5e5e5b transition group-hover:opacity-0">
+                      {inr(p.projectValue)}
+                    </span>
+                  )}
+                  {canManage && (
+                    <div className="absolute right-3 top-3 flex items-center gap-0.5 rounded-md bg-s-ffffff opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() =>
+                          setEditing({
+                            id: p.id,
+                            title: p.title,
+                            clientId: p.clientId,
+                            type: p.type,
+                            startDate: p.startDate,
+                          })
+                        }
+                        title="Edit"
+                        aria-label={`Edit ${p.title}`}
+                        className="rounded p-1 text-i-9a9a97 transition hover:bg-s-f1f1ef hover:text-i-1f1f1e disabled:opacity-40"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() => remove(p)}
+                        title="Move to recycle bin"
+                        aria-label={`Delete ${p.title}`}
+                        className="rounded p-1 text-i-9a9a97 transition hover:bg-s-fbe3e1 hover:text-i-c2413a disabled:opacity-40"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  )}
                 </div>
 
-                <h2 className="text-sm font-medium text-[#26251F] transition group-hover:text-[#C1502E]">
-                  {p.title}
-                </h2>
-                <p className="mt-0.5 text-xs text-[#8A8778]">{p.clientName}</p>
+                <Link href={`/dashboard/projects/${p.id}`} className="block">
+                  <div className="text-[14.5px] font-medium tracking-tight transition group-hover:text-i-3e7a2e">
+                    {p.title}
+                  </div>
+                  <div className="mt-0.5 text-[12.5px] text-i-9a9a97">{p.clientName}</div>
+                </Link>
 
-                <div className="mt-3 flex items-center gap-3 border-t border-[#F1EFE8] pt-3 text-xs text-[#8A8778]">
-                  <span className="flex items-center gap-1">
-                    <Users className="h-3 w-3" />
-                    {p.assignees.length}
+                <div className="flex items-center gap-2.5">
+                  <ProgressBar pct={pct} />
+                  <span className="text-[11.5px] tabular-nums text-i-7a7a77">
+                    {p.doneTasks}/{p.taskCount}
                   </span>
-                  <span>{p.taskCount} tasks</span>
                 </div>
-              </Link>
-            </div>
-          ))}
+
+                <div className="flex items-center gap-2 border-t border-l-f1f1ef pt-2.5">
+                  {p.assignees.length > 0 ? (
+                    <AvatarStack people={p.assignees} max={4} />
+                  ) : (
+                    <span className="text-[11.5px] text-i-9a9a97">No one assigned</span>
+                  )}
+                  <span className="flex-1" />
+                  {p.deadline && (
+                    <span className="flex items-center gap-1 text-[11.5px] text-i-7a7a77">
+                      <Calendar className="h-3 w-3" />
+                      {formatDateShort(p.deadline)}
+                    </span>
+                  )}
+                </div>
+              </article>
+            )
+          })}
         </div>
       )}
 
-      {formOpen && <ProjectForm clients={clients} onClose={() => setFormOpen(false)} />}
+      <AnimatePresence>
+        {formOpen && <ProjectForm clients={clients} onClose={() => setFormOpen(false)} />}
+      </AnimatePresence>
 
-      {editing && (
-        <ProjectForm clients={clients} initial={editing} onClose={() => setEditing(null)} />
-      )}
+      <AnimatePresence>
+        {editing && (
+          <ProjectForm clients={clients} initial={editing} onClose={() => setEditing(null)} />
+        )}
+      </AnimatePresence>
     </div>
   )
 }

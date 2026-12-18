@@ -27,7 +27,7 @@ export function StatusPicker({
       disabled={disabled}
       aria-label="Quotation status"
       onChange={(e) => onChange(e.target.value as QuotationStatus)}
-      className={`rounded-full border-0 px-2.5 py-1 text-xs font-medium outline-none transition focus:ring-2 focus:ring-[#C1502E]/30 disabled:opacity-60 ${QUOTATION_STATUS_STYLE[current]}`}
+      className={`rounded-md border-0 px-2 py-0.5 text-[11.5px] outline-none transition focus:ring-2 focus:ring-l-2a2a29/30 disabled:opacity-60 ${QUOTATION_STATUS_STYLE[current]}`}
     >
       {QUOTATION_STATUSES.map((status) => (
         <option key={status} value={status}>

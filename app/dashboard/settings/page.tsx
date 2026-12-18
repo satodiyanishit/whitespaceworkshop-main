@@ -15,17 +15,16 @@ export default async function SettingsPage() {
   return (
     <div className="mx-auto max-w-2xl">
       <div className="mb-5">
-        <h1 className="text-xl font-semibold text-[#26251F]">Settings</h1>
-        <p className="mt-0.5 text-sm text-[#8A8778]">Your account.</p>
+        <p className="text-[13.5px] text-i-7a7a77">Your account.</p>
       </div>
 
-      <div className="mb-4 rounded-xl border border-[#E8E5DC] bg-white p-5">
-        <h2 className="text-sm font-medium text-[#26251F]">Signed in as</h2>
-        <p className="mt-2 text-sm text-[#26251F]">{session.user.name}</p>
-        <p className="text-xs text-[#8A8778]">
+      <div className="mb-4 rounded-2xl border border-l-ececea bg-s-ffffff p-5">
+        <h2 className="text-sm font-medium text-i-1f1f1e">Signed in as</h2>
+        <p className="mt-2 text-sm text-i-1f1f1e">{session.user.name}</p>
+        <p className="text-xs text-i-8a8a87">
           {session.user.email} · {ROLE_LABELS[session.user.role] ?? session.user.role}
         </p>
-        <p className="mt-3 text-xs text-[#8A8778]">
+        <p className="mt-3 text-xs text-i-8a8a87">
           Only a Super Admin can change your role, from Team &amp; Roles.
         </p>
       </div>

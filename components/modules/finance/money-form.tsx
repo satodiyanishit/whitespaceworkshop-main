@@ -7,6 +7,8 @@ import { addMoneyIn, addMoneyOut } from '@/lib/actions/finance'
 import { inr } from '@/lib/format'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { useFormDraft } from '@/lib/use-form-draft'
+import { motion } from 'motion/react'
+import { MODAL_OVERLAY, MODAL_PANEL } from '@/components/ui/motion'
 
 export type FinanceFormOptions = {
   accounts: { id: string; name: string; type: string }[]
@@ -17,8 +19,8 @@ export type FinanceFormOptions = {
 }
 
 const field =
-  'w-full rounded-lg border border-[#E8E5DC] bg-white px-3 py-2 text-sm text-[#26251F] outline-none transition focus:border-[#C1502E] focus:ring-2 focus:ring-[#C1502E]/20'
-const label = 'mb-1.5 block text-sm font-medium text-[#26251F]'
+  'w-full rounded-lg border border-l-ececea bg-s-ffffff px-3 py-2 text-sm text-i-1f1f1e outline-none transition focus:border-l-2a2a29 focus:ring-2 focus:ring-l-2a2a29/20'
+const label = 'mb-1.5 block text-sm font-medium text-i-1f1f1e'
 
 const PAYMENT_METHODS = ['Cash', 'UPI', 'Bank transfer', 'Cheque', 'Card', 'Other']
 
@@ -134,25 +136,27 @@ export function MoneyForm({
   const selectedAccount = options.accounts.find((a) => a.id === accountId)
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#1F1E1B]/40 p-4 sm:p-8"
+    <motion.div
+      {...MODAL_OVERLAY}
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-s-overlay/40 p-4 sm:p-8"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      <div
+      <motion.div
+        {...MODAL_PANEL}
         role="dialog"
         aria-modal="true"
         aria-labelledby="money-form-title"
-        className="w-full max-w-2xl rounded-xl border border-[#E8E5DC] bg-white shadow-xl"
+        className="w-full max-w-2xl rounded-2xl border border-l-ececea bg-s-ffffff shadow-xl"
       >
-        <div className="flex items-center justify-between border-b border-[#F1EFE8] px-5 py-3.5">
-          <h2 id="money-form-title" className="text-sm font-medium text-[#26251F]">
+        <div className="flex items-center justify-between border-b border-l-f1f1ef px-5 py-3.5">
+          <h2 id="money-form-title" className="text-sm font-medium text-i-1f1f1e">
             {isIn ? 'Add money in' : 'Add expense'}
           </h2>
           <button
             type="button" onClick={onClose} aria-label="Close"
-            className="rounded p-1 text-[#8A8778] transition hover:bg-[#FAF9F6] hover:text-[#26251F]"
+            className="rounded p-1 text-i-8a8a87 transition hover:bg-s-f7f7f6 hover:text-i-1f1f1e"
           >
             <X className="h-4 w-4" />
           </button>
@@ -162,13 +166,13 @@ export function MoneyForm({
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
               <label htmlFor="f-date" className={label}>
-                Date <span className="text-[#C1502E]">*</span>
+                Date <span className="text-i-3e7a2e">*</span>
               </label>
               <input id="f-date" type="date" value={date} onChange={(e) => update({ date: e.target.value })} className={field} />
             </div>
             <div>
               <label htmlFor="f-amount" className={label}>
-                Amount (₹) <span className="text-[#C1502E]">*</span>
+                Amount (₹) <span className="text-i-3e7a2e">*</span>
               </label>
               <input
                 id="f-amount" type="number" min="0" step="0.01" value={amount}
@@ -177,7 +181,7 @@ export function MoneyForm({
             </div>
             <div>
               <label htmlFor="f-account" className={label}>
-                {isIn ? 'Received into' : 'Paid from'} <span className="text-[#C1502E]">*</span>
+                {isIn ? 'Received into' : 'Paid from'} <span className="text-i-3e7a2e">*</span>
               </label>
               <SearchableSelect
                 id="f-account"
@@ -190,7 +194,7 @@ export function MoneyForm({
 
           <div>
             <label htmlFor="f-description" className={label}>
-              Description <span className="text-[#C1502E]">*</span>
+              Description <span className="text-i-3e7a2e">*</span>
             </label>
             <input
               id="f-description" value={description} onChange={(e) => update({ description: e.target.value })}
@@ -244,7 +248,7 @@ export function MoneyForm({
                 emptyLabel="No project"
                 options={projects.map((p) => ({ value: p.id, label: p.title }))}
               />
-              <p className="mt-1 text-xs text-[#8A8778]">Links this to the project&apos;s finances.</p>
+              <p className="mt-1 text-xs text-i-8a8a87">Links this to the project&apos;s finances.</p>
             </div>
           </div>
 
@@ -265,7 +269,7 @@ export function MoneyForm({
             </div>
             <div>
               <label htmlFor="f-attachment" className={label}>
-                {isIn ? 'Payment proof' : 'Bill'} <span className="font-normal text-[#8A8778]">(link)</span>
+                {isIn ? 'Payment proof' : 'Bill'} <span className="font-normal text-i-8a8a87">(link)</span>
               </label>
               <input
                 id="f-attachment" value={attachmentUrl} onChange={(e) => update({ attachmentUrl: e.target.value })}
@@ -279,7 +283,7 @@ export function MoneyForm({
             <textarea id="f-notes" rows={2} value={notes} onChange={(e) => update({ notes: e.target.value })} className={field} />
           </div>
 
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#E8E5DC] bg-[#FAF9F6] p-3">
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-l-ececea bg-s-f7f7f6 p-3">
             <input
               type="checkbox" checked={isOwnerCapital}
               onChange={(e) =>
@@ -288,10 +292,10 @@ export function MoneyForm({
                   ...(e.target.checked ? { categoryId: '' } : {}),
                 })
               }
-              className="mt-0.5 h-4 w-4 shrink-0 accent-[#C1502E]"
+              className="mt-0.5 h-4 w-4 shrink-0 accent-i-2a2a29"
             />
             <span>
-              <span className="block text-xs text-[#8A8778]">
+              <span className="block text-xs text-i-8a8a87">
                 {selectedAccount ? `${selectedAccount.name} still ${isIn ? 'goes up' : 'goes down'}` : 'The account still changes'},
                 but it stays out of Profit &amp; Loss.
               </span>
@@ -299,14 +303,14 @@ export function MoneyForm({
           </label>
 
           {amount && Number(amount) > 0 && selectedAccount && (
-            <p className="rounded-lg bg-[#FAF9F6] px-3.5 py-2.5 text-xs text-[#6B6858]">
+            <p className="rounded-lg bg-s-f7f7f6 px-3.5 py-2.5 text-xs text-i-6e6e6b">
               {selectedAccount.name} {isIn ? 'increases' : 'decreases'} by{' '}
               <strong className="tabular-nums">{inr(Number(amount))}</strong>, and so does the total balance.
             </p>
           )}
 
           {error && (
-            <p role="alert" className="rounded-lg bg-[#FBEAE6] px-3.5 py-2.5 text-sm text-[#C1443B]">
+            <p role="alert" className="rounded-lg bg-s-fbe3e1 px-3.5 py-2.5 text-sm text-i-c2413a">
               {error}
             </p>
           )}
@@ -314,19 +318,19 @@ export function MoneyForm({
           <div className="flex justify-end gap-2 pt-1">
             <button
               type="button" onClick={onClose}
-              className="rounded-lg border border-[#E8E5DC] px-3.5 py-2 text-sm font-medium text-[#6B6858] transition hover:bg-[#FAF9F6]"
+              className="rounded-lg border border-l-ececea px-3.5 py-2 text-sm font-medium text-i-6e6e6b transition hover:bg-s-f7f7f6"
             >
               Cancel
             </button>
             <button
               type="submit" disabled={pending}
-              className="rounded-lg bg-[#C1502E] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#A8431F] disabled:opacity-60"
+              className="rounded-lg bg-s-2a2a29 px-4 py-2 text-sm font-medium text-white transition hover:bg-s-000000 disabled:opacity-60"
             >
               {pending ? 'Saving…' : isIn ? 'Save money in' : 'Save expense'}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   )
 }

@@ -13,14 +13,7 @@ export default async function TodosPage({
   const todos = await listTodos(order)
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="mb-5">
-        <h1 className="text-xl font-semibold text-[#26251F]">To-do list</h1>
-        <p className="mt-0.5 text-sm text-[#8A8778]">
-          Your personal list — only you can see it. Nearest deadline stays on top.
-        </p>
-      </div>
-
+    <div>
       <TodoList
         sort={order}
         todos={todos.map((t) => ({

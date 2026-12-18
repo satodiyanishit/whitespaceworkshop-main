@@ -25,7 +25,7 @@ export default async function ProjectDetailPage({
     <div className="mx-auto max-w-5xl">
       <Link
         href="/dashboard/projects"
-        className="mb-4 inline-flex items-center gap-1.5 text-sm text-[#8A8778] transition hover:text-[#C1502E]"
+        className="mb-4 inline-flex items-center gap-1.5 text-sm text-i-8a8a87 transition hover:text-i-3e7a2e"
       >
         <ArrowLeft className="h-4 w-4" />
         Projects

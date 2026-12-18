@@ -15,8 +15,7 @@ export default async function FinanceLayout({ children }: { children: ReactNode 
   return (
     <div>
       <div className="mb-5">
-        <h1 className="text-xl font-semibold text-[#26251F]">Finance</h1>
-        <p className="mt-0.5 text-sm text-[#8A8778]">
+        <p className="text-[13.5px] text-i-7a7a77">
           Accounts, money in and out, transfers and statements.
         </p>
       </div>

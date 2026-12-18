@@ -27,6 +27,7 @@ export async function getDashboardData() {
     : { deletedAt: null }
 
   const now = new Date()
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
   const inSevenDays = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
 
   const [
@@ -37,6 +38,7 @@ export async function getDashboardData() {
     myTasks,
     recentProjects,
     upcomingDeadlines,
+    projectsThisMonth,
   ] = await Promise.all([
     db.project.count({
       where: { ...projectScope, status: { not: 'DELIVERED' } },
@@ -53,17 +55,17 @@ export async function getDashboardData() {
       where: { deletedAt: null, assignees: { some: { userId } }, status: { not: 'DONE' } },
       include: { project: { select: { id: true, title: true } } },
       orderBy: [{ dueDate: 'asc' }, { createdAt: 'desc' }],
-      take: 6,
+      take: 5,
     }),
 
     db.project.findMany({
-      where: projectScope,
+      where: { ...projectScope, status: { not: 'DELIVERED' } },
       include: {
         client: { select: { name: true } },
-        _count: { select: { tasks: true } },
+        _count: { select: { tasks: { where: { deletedAt: null } } } },
       },
       orderBy: { createdAt: 'desc' },
-      take: 5,
+      take: 4,
     }),
 
     db.project.findMany({
@@ -72,10 +74,17 @@ export async function getDashboardData() {
         status: { not: 'DELIVERED' },
         deadline: { gte: now, lte: inSevenDays },
       },
-      select: { id: true, title: true, deadline: true, status: true },
+      select: {
+        id: true,
+        title: true,
+        deadline: true,
+        status: true,
+        client: { select: { name: true } },
+      },
       orderBy: { deadline: 'asc' },
-      take: 5,
     }),
+
+    db.project.count({ where: { ...projectScope, createdAt: { gte: monthStart } } }),
 
   ])
 
@@ -87,30 +96,45 @@ export async function getDashboardData() {
   })
   const doneMap = new Map(doneByProject.map((r) => [r.projectId, r._count._all]))
 
-  // Activity is Super Admin only, matching the Activity Log screen.
+  // Activity is Super Admin only, matching the Activity Log screen, and —
+  // like that screen — it lists task phase moves.
   let recentActivity:
-    | { id: string; action: string; entityType: string; createdAt: Date; userName: string }[]
+    | {
+        id: string
+        userId: string
+        userName: string
+        title: string
+        from: string | null
+        to: string | null
+        createdAt: Date
+      }[]
     | null = null
 
   if (session.user.role === 'SUPER_ADMIN') {
     const logs = await db.activityLog.findMany({
-      include: { user: { select: { name: true } } },
+      where: { action: 'moved task' },
+      include: { user: { select: { id: true, name: true } } },
       orderBy: { createdAt: 'desc' },
-      take: 6,
+      take: 5,
     })
-    recentActivity = logs.map((l) => ({
-      id: l.id,
-      action: l.action,
-      entityType: l.entityType,
-      createdAt: l.createdAt,
-      userName: l.user.name,
-    }))
+    recentActivity = logs.map((l) => {
+      const meta = (l.metadata ?? {}) as { title?: string; from?: string; to?: string }
+      return {
+        id: l.id,
+        userId: l.user.id,
+        userName: l.user.name,
+        title: meta.title ?? 'a task',
+        from: meta.from ?? null,
+        to: meta.to ?? null,
+        createdAt: l.createdAt,
+      }
+    })
   }
 
   return {
     role: session.user.role,
     userName: session.user.name ?? 'there',
-    counts: { activeProjects, openTasks, overdueTasks, openTodos },
+    counts: { activeProjects, openTasks, overdueTasks, openTodos, projectsThisMonth },
     myTasks: myTasks.map((t) => ({
       id: t.id,
       title: t.title,
@@ -136,7 +160,12 @@ export async function getDashboardData() {
           ? null
           : Number(p.projectValue),
     })),
-    upcomingDeadlines,
+    upcomingDeadlines: upcomingDeadlines.map((p) => ({
+      id: p.id,
+      title: p.title,
+      deadline: p.deadline,
+      clientName: p.client.name,
+    })),
     recentActivity,
   }
 }

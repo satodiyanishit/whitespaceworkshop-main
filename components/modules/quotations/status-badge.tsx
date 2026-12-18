@@ -1,9 +1,9 @@
 import type { QuotationStatus } from '@prisma/client'
 
 export const QUOTATION_STATUS_STYLE: Record<QuotationStatus, string> = {
-  REMINDER: 'bg-[#FBF1E1] text-[#A87A2E]',
-  ACCEPTED: 'bg-[#E8F1EA] text-[#3F7A50]',
-  NOT_ACCEPTED: 'bg-[#FBEAE6] text-[#C1443B]',
+  REMINDER: 'bg-s-fbf0d9 text-i-a9741c',
+  ACCEPTED: 'bg-s-e3f4dc text-i-3e7a2e',
+  NOT_ACCEPTED: 'bg-s-fbe3e1 text-i-c2413a',
 }
 
 export const QUOTATION_STATUS_LABEL: Record<QuotationStatus, string> = {

@@ -28,17 +28,17 @@ export function AccountCards({
       {accounts.map((account) => {
         const Icon = ICONS[account.type] ?? Wallet
         const card = (
-          <div className="h-full rounded-xl border border-[#E8E5DC] bg-white p-4 transition group-hover:border-[#C1502E]/40">
+          <div className="h-full rounded-2xl border border-l-ececea bg-s-ffffff p-4 transition group-hover:border-l-d6d6d3">
             <div className="mb-3 flex items-center justify-between">
-              <Icon className="h-4 w-4 text-[#8A8778]" />
-              <span className="text-xs text-[#C9C6B8] tabular-nums">
+              <Icon className="h-4 w-4 text-i-8a8a87" />
+              <span className="text-xs text-i-c9c9c6 tabular-nums">
                 {account.transactionCount} entries
               </span>
             </div>
-            <p className="text-2xl font-semibold tabular-nums text-[#26251F]">
+            <p className="text-2xl font-semibold tabular-nums text-i-1f1f1e">
               {inr(account.balance)}
             </p>
-            <p className="mt-0.5 text-xs text-[#8A8778]">{account.name}</p>
+            <p className="mt-0.5 text-xs text-i-8a8a87">{account.name}</p>
           </div>
         )
 
@@ -51,7 +51,7 @@ export function AccountCards({
         )
       })}
 
-      <div className="rounded-xl border border-[#26251F] bg-[#26251F] p-4 text-white">
+      <div className="rounded-xl border border-l-1f1f1e bg-s-1f1f1e p-4 text-white">
         <div className="mb-3 flex items-center justify-between">
           <Wallet className="h-4 w-4 text-white/70" />
         </div>

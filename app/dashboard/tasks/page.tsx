@@ -1,5 +1,5 @@
 import { auth } from '@/lib/auth'
-import { listTasks } from '@/lib/actions/tasks'
+import { listTasks, getTaskDetail } from '@/lib/actions/tasks'
 import { listProjects, listAssignableUsers } from '@/lib/actions/projects'
 import { listServices } from '@/lib/actions/services'
 import { TaskBoard } from '@/components/modules/tasks/task-board'
@@ -7,9 +7,15 @@ import { TaskBoard } from '@/components/modules/tasks/task-board'
 export default async function TasksPage({
   searchParams,
 }: {
-  searchParams: Promise<{ type?: string; mine?: string; sort?: string; assignee?: string }>
+  searchParams: Promise<{
+    type?: string
+    mine?: string
+    assignee?: string
+    task?: string
+    edit?: string
+  }>
 }) {
-  const { type, mine, sort, assignee } = await searchParams
+  const { type, mine, assignee, task: taskId, edit } = await searchParams
   const session = await auth()
   const userId = session!.user.id
   // An Employee's board is their own tasks, so filtering it by someone else
@@ -28,7 +34,6 @@ export default async function TasksPage({
   const activeType = TYPES.includes(type as (typeof TYPES)[number])
     ? (type as (typeof TYPES)[number])
     : undefined
-  const order = sort === 'priority' || sort === 'assignee' ? sort : 'created'
 
   // An id only counts if it's someone on the team — anything else in the URL
   // is ignored rather than passed through to the query.
@@ -50,31 +55,46 @@ export default async function TasksPage({
           ? userId
           : undefined,
     unassigned: activeAssignee === 'unassigned',
-    sort: order,
   })
+  // ?task=<id> opens that task in the modal. getTaskDetail returns null for a
+  // task this person can't see (or one that's been deleted), so nothing opens.
+  const openTask = taskId ? await getTaskDetail(taskId) : null
+
   // Retired services stay out of the picker but remain on existing tasks.
   const services = await listServices({ activeOnly: true })
 
   return (
     <div>
-      <div className="mb-5">
-        <h1 className="text-xl font-semibold text-[#26251F]">Tasks</h1>
-        <p className="mt-0.5 text-sm text-[#8A8778]">
-          {canDelete
-            ? 'Every task belongs to a project. Drag a card to change its stage.'
-            : 'Tasks on your projects. Drag a card to change its stage, or hand one to someone else.'}
-        </p>
-      </div>
-
       <TaskBoard
         canAssign={canAssign}
         canDelete={canDelete}
         currentUserId={userId}
         activeType={activeType ?? null}
         onlyMine={onlyMine}
-        sort={order}
         activeAssignee={activeAssignee}
         showAssigneeFilter={!isEmployee}
+        openTaskEditing={edit === '1'}
+        openTask={
+          openTask && {
+            id: openTask.id,
+            title: openTask.title,
+            description: openTask.description,
+            status: openTask.status,
+            priority: openTask.priority,
+            dueDate: openTask.dueDate,
+            createdAt: openTask.createdAt,
+            assignees: openTask.assignees.map((a) => ({ id: a.user.id, name: a.user.name })),
+            project: {
+              id: openTask.project.id,
+              title: openTask.project.title,
+              type: openTask.project.type,
+              status: openTask.project.status,
+              deadline: openTask.project.deadline,
+              clientId: openTask.project.client.id,
+              clientName: openTask.project.client.name,
+            },
+          }
+        }
         assignableUsers={assignableUsers}
         services={services.map((s) => ({ id: s.id, name: s.name, description: s.description }))}
         projects={projects.map((p) => ({
@@ -88,8 +108,10 @@ export default async function TasksPage({
           status: t.status,
           priority: t.priority,
           dueDate: t.dueDate,
+          createdAt: t.createdAt,
           projectId: t.projectId,
           projectTitle: t.project.title,
+          projectType: t.project.type,
           assignees: t.assignees.map((a) => ({ id: a.user.id, name: a.user.name })),
         }))}
       />

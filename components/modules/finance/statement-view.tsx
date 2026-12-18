@@ -50,7 +50,7 @@ const TYPES = [
 ]
 
 const field =
-  'rounded-lg border border-[#E8E5DC] bg-white px-2.5 py-1.5 text-sm text-[#26251F] outline-none transition focus:border-[#C1502E] focus:ring-2 focus:ring-[#C1502E]/20'
+  'rounded-lg border border-l-ececea bg-s-ffffff px-2.5 py-1.5 text-sm text-i-1f1f1e outline-none transition focus:border-l-2a2a29 focus:ring-2 focus:ring-l-2a2a29/20'
 
 /**
  * A bank-statement view: every row with debit, credit and the balance after
@@ -112,7 +112,7 @@ export function StatementView({
   return (
     <div className="space-y-4">
       {/* Filters */}
-      <div className="space-y-3 rounded-xl border border-[#E8E5DC] bg-white p-4 print:hidden">
+      <div className="space-y-3 rounded-2xl border border-l-ececea bg-s-ffffff p-4 print:hidden">
         <div className="flex flex-wrap items-center gap-2">
           <div className="w-44">
             <SearchableSelect
@@ -184,7 +184,7 @@ export function StatementView({
           </div>
 
           <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8A8778]" />
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-i-8a8a87" />
             <input
               type="search"
               defaultValue={filters.q}
@@ -201,7 +201,7 @@ export function StatementView({
             <button
               type="button"
               onClick={exportCsv}
-              className="flex items-center gap-1.5 rounded-lg border border-[#E8E5DC] px-3 py-1.5 text-sm font-medium text-[#6B6858] transition hover:border-[#C1502E]/40 hover:text-[#C1502E]"
+              className="flex items-center gap-1.5 rounded-lg border border-l-ececea px-3 py-1.5 text-sm font-medium text-i-6e6e6b transition hover:border-l-d6d6d3 hover:text-i-3e7a2e"
             >
               <Download className="h-3.5 w-3.5" />
               Excel (CSV)
@@ -209,7 +209,7 @@ export function StatementView({
             <button
               type="button"
               onClick={() => window.print()}
-              className="flex items-center gap-1.5 rounded-lg border border-[#E8E5DC] px-3 py-1.5 text-sm font-medium text-[#6B6858] transition hover:border-[#C1502E]/40 hover:text-[#C1502E]"
+              className="flex items-center gap-1.5 rounded-lg border border-l-ececea px-3 py-1.5 text-sm font-medium text-i-6e6e6b transition hover:border-l-d6d6d3 hover:text-i-3e7a2e"
             >
               <Printer className="h-3.5 w-3.5" />
               Print / PDF
@@ -221,16 +221,16 @@ export function StatementView({
       {/* Summary */}
       <div className="grid gap-3 sm:grid-cols-4">
         <Summary label="Opening balance" value={inr(statement.openingBalance)} />
-        <Summary label="Total in" value={inr(statement.totals.credit)} tone="text-[#3F7A50]" />
-        <Summary label="Total out" value={inr(statement.totals.debit)} tone="text-[#C1443B]" />
+        <Summary label="Total in" value={inr(statement.totals.credit)} tone="text-i-3e7a2e" />
+        <Summary label="Total out" value={inr(statement.totals.debit)} tone="text-i-c2413a" />
         <Summary label="Closing balance" value={inr(statement.closingBalance)} strong />
       </div>
 
       {/* Statement */}
-      <div className="overflow-x-auto rounded-xl border border-[#E8E5DC] bg-white">
+      <div className="overflow-x-auto rounded-2xl border border-l-ececea bg-s-ffffff">
         <table className="w-full min-w-[900px] text-sm">
           <thead>
-            <tr className="border-b border-[#F1EFE8] text-left text-xs text-[#8A8778]">
+            <tr className="border-b border-l-f1f1ef text-left text-xs text-i-8a8a87">
               <th className="px-4 py-3 font-medium">Date</th>
               <th className="px-4 py-3 font-medium">Description</th>
               <th className="px-4 py-3 font-medium">Category</th>
@@ -241,8 +241,8 @@ export function StatementView({
               <th className="px-4 py-3 text-right font-medium">Balance</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#F1EFE8]">
-            <tr className="bg-[#FAF9F6] text-[#6B6858]">
+          <tbody className="divide-y divide-l-f1f1ef">
+            <tr className="bg-s-f7f7f6 text-i-6e6e6b">
               <td className="px-4 py-2.5 text-xs">—</td>
               <td className="px-4 py-2.5 text-xs font-medium" colSpan={4}>
                 Opening balance · {statement.accountName}
@@ -256,7 +256,7 @@ export function StatementView({
 
             {statement.rows.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-4 py-10 text-center text-sm text-[#8A8778]">
+                <td colSpan={8} className="px-4 py-10 text-center text-sm text-i-8a8a87">
                   No transactions in this period.
                 </td>
               </tr>
@@ -264,29 +264,29 @@ export function StatementView({
               statement.rows.map((row) => (
                 <tr
                   key={row.id}
-                  className={`transition hover:bg-[#FAF9F6] ${row.status === 'VOID' ? 'text-[#C9C6B8] line-through' : ''}`}
+                  className={`transition hover:bg-s-f7f7f6 ${row.status === 'VOID' ? 'text-i-c9c9c6 line-through' : ''}`}
                 >
-                  <td className="whitespace-nowrap px-4 py-3 tabular-nums text-[#6B6858]">
+                  <td className="whitespace-nowrap px-4 py-3 tabular-nums text-i-6e6e6b">
                     {formatDate(row.date)}
                   </td>
-                  <td className="px-4 py-3 text-[#26251F]">
+                  <td className="px-4 py-3 text-i-1f1f1e">
                     {row.description}
                     {(row.clientName || row.projectTitle) && (
-                      <p className="text-xs text-[#8A8778]">
+                      <p className="text-xs text-i-8a8a87">
                         {[row.clientName, row.projectTitle].filter(Boolean).join(' · ')}
                       </p>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-xs text-[#6B6858]">{row.category}</td>
-                  <td className="px-4 py-3 text-xs text-[#8A8778]">{row.reference}</td>
-                  <td className="px-4 py-3 text-xs text-[#6B6858]">{row.account}</td>
-                  <td className="px-4 py-3 text-right tabular-nums text-[#C1443B]">
+                  <td className="px-4 py-3 text-xs text-i-6e6e6b">{row.category}</td>
+                  <td className="px-4 py-3 text-xs text-i-8a8a87">{row.reference}</td>
+                  <td className="px-4 py-3 text-xs text-i-6e6e6b">{row.account}</td>
+                  <td className="px-4 py-3 text-right tabular-nums text-i-c2413a">
                     {row.debit ? inrExact(row.debit) : '—'}
                   </td>
-                  <td className="px-4 py-3 text-right tabular-nums text-[#3F7A50]">
+                  <td className="px-4 py-3 text-right tabular-nums text-i-3e7a2e">
                     {row.credit ? inrExact(row.credit) : '—'}
                   </td>
-                  <td className="px-4 py-3 text-right font-medium tabular-nums text-[#26251F]">
+                  <td className="px-4 py-3 text-right font-medium tabular-nums text-i-1f1f1e">
                     {inrExact(row.balance)}
                   </td>
                 </tr>
@@ -294,17 +294,17 @@ export function StatementView({
             )}
           </tbody>
           <tfoot>
-            <tr className="border-t border-[#E8E5DC] bg-[#FAF9F6]">
-              <td className="px-4 py-3 text-sm font-medium text-[#26251F]" colSpan={5}>
+            <tr className="border-t border-l-ececea bg-s-f7f7f6">
+              <td className="px-4 py-3 text-sm font-medium text-i-1f1f1e" colSpan={5}>
                 Closing balance · {statement.accountName}
               </td>
-              <td className="px-4 py-3 text-right text-sm tabular-nums text-[#C1443B]">
+              <td className="px-4 py-3 text-right text-sm tabular-nums text-i-c2413a">
                 {inrExact(statement.totals.debit)}
               </td>
-              <td className="px-4 py-3 text-right text-sm tabular-nums text-[#3F7A50]">
+              <td className="px-4 py-3 text-right text-sm tabular-nums text-i-3e7a2e">
                 {inrExact(statement.totals.credit)}
               </td>
-              <td className="px-4 py-3 text-right text-base font-semibold tabular-nums text-[#26251F]">
+              <td className="px-4 py-3 text-right text-base font-semibold tabular-nums text-i-1f1f1e">
                 {inrExact(statement.closingBalance)}
               </td>
             </tr>
@@ -312,7 +312,7 @@ export function StatementView({
         </table>
       </div>
 
-      <p className="text-xs text-[#8A8778] print:hidden">
+      <p className="text-xs text-i-8a8a87 print:hidden">
         On a single account, money arriving is a credit and money leaving is a debit — a transfer
         shows on both accounts. Across all accounts the balance is the studio&apos;s total, so
         transfers cancel out and are never counted as income or expense.
@@ -324,7 +324,7 @@ export function StatementView({
 function Summary({
   label,
   value,
-  tone = 'text-[#26251F]',
+  tone = 'text-i-1f1f1e',
   strong,
 }: {
   label: string
@@ -333,9 +333,9 @@ function Summary({
   strong?: boolean
 }) {
   return (
-    <div className={`rounded-xl border p-4 ${strong ? 'border-[#26251F] bg-[#26251F]' : 'border-[#E8E5DC] bg-white'}`}>
+    <div className={`rounded-xl border p-4 ${strong ? 'border-l-1f1f1e bg-s-1f1f1e' : 'border-l-ececea bg-s-ffffff'}`}>
       <p className={`text-xl font-semibold tabular-nums ${strong ? 'text-white' : tone}`}>{value}</p>
-      <p className={`mt-0.5 text-xs ${strong ? 'text-white/70' : 'text-[#8A8778]'}`}>{label}</p>
+      <p className={`mt-0.5 text-xs ${strong ? 'text-white/70' : 'text-i-8a8a87'}`}>{label}</p>
     </div>
   )
 }

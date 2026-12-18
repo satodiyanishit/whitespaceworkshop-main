@@ -30,15 +30,6 @@ export default async function ProjectsPage({
 
   return (
     <div>
-      <div className="mb-5">
-        <h1 className="text-xl font-semibold text-[#26251F]">Projects</h1>
-        <p className="mt-0.5 text-sm text-[#8A8778]">
-          {canManage
-            ? 'Every accepted quotation becomes a project here.'
-            : 'Projects you are assigned to.'}
-        </p>
-      </div>
-
       <ProjectList
         canManage={canManage}
         clients={clients}
@@ -52,7 +43,10 @@ export default async function ProjectsPage({
           clientId: p.client.id,
           clientName: p.client.name,
           startDate: p.startDate,
+          deadline: p.deadline,
           taskCount: p._count.tasks,
+          doneTasks: p.doneTasks,
+          projectValue: p.projectValue === null ? null : Number(p.projectValue),
           assignees: p.assignees.map((a) => ({ id: a.user.id, name: a.user.name })),
         }))}
       />

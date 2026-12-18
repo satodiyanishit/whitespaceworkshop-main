@@ -36,10 +36,10 @@ export function SignupForm() {
 
   if (done) {
     return (
-      <div className="rounded-xl border border-[#E8E5DC] bg-white p-5">
-        <CheckCircle2 className="h-6 w-6 text-[#3F7A50]" />
-        <h2 className="mt-3 text-sm font-medium text-[#26251F]">Account created</h2>
-        <p className="mt-1 text-sm text-[#6B6858]">
+      <div className="rounded-2xl border border-l-ececea bg-s-ffffff p-5">
+        <CheckCircle2 className="h-6 w-6 text-i-3e7a2e" />
+        <h2 className="mt-3 text-sm font-medium text-i-1f1f1e">Account created</h2>
+        <p className="mt-1 text-sm text-i-6e6e6b">
           A Super Admin has to approve it before you can sign in. You&apos;ll start with
           Team access.
         </p>
@@ -92,7 +92,7 @@ export function SignupForm() {
           autoComplete="new-password"
           className={authField}
         />
-        <p className="mt-1 text-xs text-[#8A8778]">At least 8 characters.</p>
+        <p className="mt-1 text-xs text-i-8a8a87">At least 8 characters.</p>
       </div>
 
       <div>
@@ -109,7 +109,7 @@ export function SignupForm() {
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-[#C1443B]">
+        <p role="alert" className="text-sm text-i-c2413a">
           {error}
         </p>
       )}

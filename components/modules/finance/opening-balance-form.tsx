@@ -6,8 +6,8 @@ import { Pencil } from 'lucide-react'
 import { setOpeningBalance } from '@/lib/actions/finance'
 
 const field =
-  'w-full rounded-lg border border-[#E8E5DC] bg-white px-3 py-2 text-sm text-[#26251F] outline-none transition focus:border-[#C1502E] focus:ring-2 focus:ring-[#C1502E]/20'
-const label = 'mb-1.5 block text-sm font-medium text-[#26251F]'
+  'w-full rounded-lg border border-l-ececea bg-s-ffffff px-3 py-2 text-sm text-i-1f1f1e outline-none transition focus:border-l-2a2a29 focus:ring-2 focus:ring-l-2a2a29/20'
+const label = 'mb-1.5 block text-sm font-medium text-i-1f1f1e'
 
 function toInput(date: Date | string) {
   const d = new Date(date)
@@ -61,7 +61,7 @@ export function OpeningBalanceForm({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-[#E8E5DC] px-3 py-1.5 text-xs font-medium text-[#6B6858] transition hover:border-[#C1502E]/40 hover:text-[#C1502E]"
+        className="inline-flex items-center gap-1.5 rounded-lg border border-l-ececea px-3 py-1.5 text-xs font-medium text-i-6e6e6b transition hover:border-l-d6d6d3 hover:text-i-3e7a2e"
       >
         <Pencil className="h-3.5 w-3.5" />
         Set opening balance
@@ -70,7 +70,7 @@ export function OpeningBalanceForm({
   }
 
   return (
-    <form onSubmit={submit} className="rounded-lg border border-[#E8E5DC] bg-[#FAF9F6] p-4">
+    <form onSubmit={submit} className="rounded-lg border border-l-ececea bg-s-f7f7f6 p-4">
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label htmlFor="ob-amount" className={label}>Opening balance (₹)</label>
@@ -85,12 +85,12 @@ export function OpeningBalanceForm({
         </div>
       </div>
 
-      <p className="mt-2 text-xs text-[#8A8778]">
+      <p className="mt-2 text-xs text-i-8a8a87">
         Counts towards this account&apos;s balance, never towards income.
       </p>
 
       {error && (
-        <p role="alert" className="mt-2 rounded-lg bg-[#FBEAE6] px-3 py-2 text-sm text-[#C1443B]">
+        <p role="alert" className="mt-2 rounded-lg bg-s-fbe3e1 px-3 py-2 text-sm text-i-c2413a">
           {error}
         </p>
       )}
@@ -98,13 +98,13 @@ export function OpeningBalanceForm({
       <div className="mt-3 flex justify-end gap-2">
         <button
           type="button" onClick={() => setOpen(false)}
-          className="rounded-lg border border-[#E8E5DC] bg-white px-3 py-1.5 text-xs font-medium text-[#6B6858] transition hover:bg-[#FAF9F6]"
+          className="rounded-lg border border-l-ececea bg-s-ffffff px-3 py-1.5 text-xs font-medium text-i-6e6e6b transition hover:bg-s-f7f7f6"
         >
           Cancel
         </button>
         <button
           type="submit" disabled={pending}
-          className="rounded-lg bg-[#C1502E] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-[#A8431F] disabled:opacity-60"
+          className="rounded-lg bg-s-2a2a29 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-s-000000 disabled:opacity-60"
         >
           {pending ? 'Saving…' : 'Save'}
         </button>

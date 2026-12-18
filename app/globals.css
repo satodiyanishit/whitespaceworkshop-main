@@ -1,12 +1,187 @@
 @import 'tailwindcss';
 
+/*
+ * Colour tokens. Every colour in the UI is one of these, so the palette is
+ * changed here and nowhere else. Names are kind + the hex of the palette they
+ * were first written against (bg-s-f7f7f6) — they are ids, not the value:
+ *   s-…  surfaces (bg-s-f7f7f6)   l-…  lines (border-l-ececea, ring-, divide-)
+ *   i-…  ink (text-i-1f1f1e)
+ * Current look: warm sand backdrop, frosted sidebar, near-white content panel,
+ * white cards, near-black for strong fills, lime for "done", gold for accents.
+ * Use a token rather than a raw bg-[#…]. Print pages (app/print) keep raw hex.
+ */
 :root {
-  --background: #faf9f6;
-  --foreground: #26251f;
+  --background: #efe9e0;
+  --foreground: #1c1a17;
+  --i-000000: #000000;
+  --i-1f1f1e: #1C1A17;
+  --i-2a2a29: #1C1A17;
+  --i-3a3a39: #3A3631;
+  --i-3d63b8: #3D63B8;
+  --i-3e7a2e: #4D7C0F;
+  --i-3e9b47: #5A8F1C;
+  --i-5e5e5b: #5F5950;
+  --i-6e6e6b: #6E675C;
+  --i-7a7a77: #7B746A;
+  --i-8a8a87: #8A8377;
+  --i-9a9a97: #A0998D;
+  --i-a9741c: #A9741C;
+  --i-c2413a: #C2413A;
+  --i-c9c9c6: #CFC6B7;
+  --i-e0e0de: #E6DFD4;
+  --l-1f1f1e: #1C1A17;
+  --l-2a2a29: #1C1A17;
+  --l-3e9b47: #7CC23A;
+  --l-c2413a: #C2413A;
+  --l-c9c9c6: #CFC6B7;
+  --l-d6d6d3: #D6CDBF;
+  --l-dadad8: #DDD5C8;
+  --l-e2e2e0: #E6DFD4;
+  --l-e4e4e2: #E6DFD4;
+  --l-ececea: #ECE6DD;
+  --l-ededeb: rgb(255 255 255 / 0.6);
+  --l-efefed: #EFEAE2;
+  --l-f1f1ef: #F1ECE5;
+  --l-f4f4f2: #F3EFE9;
+  --l-ffffff: #FFFFFF;
+  --s-000000: #000000;
+  --s-1f1f1e: #1C1A17;
+  --s-2a2a29: #1C1A17;
+  --s-2f5f22: #3F6212;
+  --s-3a3a39: #1C1A17;
+  --s-3e7a2e: #4D7C0F;
+  --s-3e9b47: #7CC23A;
+  --s-86d47e: #FFFFFF;
+  --s-c2413a: #C2413A;
+  --s-c9c9c6: #D3CABB;
+  --s-cfcfcc: #DCD3C5;
+  --s-d3ebc9: #E0F0C2;
+  --s-dcdcd9: #E8E1D6;
+  --s-ddefd7: #EEF7DC;
+  --s-e0a040: #E0A040;
+  --s-e0e0de: #E8E1D6;
+  --s-e3f4dc: #EEF7DC;
+  --s-e4e4e2: #E8E1D6;
+  --s-e4ecfb: #E4ECFB;
+  --s-e9e9e7: #ECE6DC;
+  --s-ececea: #EFEAE2;
+  --s-ededeb: rgb(241 236 228 / 0.75);
+  --s-efefed: #EFEAE2;
+  --s-f1f1ef: #F1EDE6;
+  --s-f4f4f2: #F3EFE9;
+  --s-f6e4e1: #F6E4E1;
+  --s-f7f7f6: #F5F2ED;
+  --s-fafaf9: #FAF8F5;
+  --s-fbe3e1: #FBE3E1;
+  --s-fbf0d9: #FBF0D9;
+  --s-fbfbfa: #FAF8F5;
+  --s-ffffff: #FFFFFF;
+  --s-overlay: #2B241B;
+  --s-tint: #000000;
+  --s-sidebar: rgb(255 255 255 / 0.32);
+  /* The content panel beside the sidebar: near-white, a touch see-through. */
+  --s-panel: rgb(252 251 249 / 0.88);
+}
+
+@theme inline {
+  --color-i-000000: var(--i-000000);
+  --color-i-1f1f1e: var(--i-1f1f1e);
+  --color-i-2a2a29: var(--i-2a2a29);
+  --color-i-3a3a39: var(--i-3a3a39);
+  --color-i-3d63b8: var(--i-3d63b8);
+  --color-i-3e7a2e: var(--i-3e7a2e);
+  --color-i-3e9b47: var(--i-3e9b47);
+  --color-i-5e5e5b: var(--i-5e5e5b);
+  --color-i-6e6e6b: var(--i-6e6e6b);
+  --color-i-7a7a77: var(--i-7a7a77);
+  --color-i-8a8a87: var(--i-8a8a87);
+  --color-i-9a9a97: var(--i-9a9a97);
+  --color-i-a9741c: var(--i-a9741c);
+  --color-i-c2413a: var(--i-c2413a);
+  --color-i-c9c9c6: var(--i-c9c9c6);
+  --color-i-e0e0de: var(--i-e0e0de);
+  --color-l-1f1f1e: var(--l-1f1f1e);
+  --color-l-2a2a29: var(--l-2a2a29);
+  --color-l-3e9b47: var(--l-3e9b47);
+  --color-l-c2413a: var(--l-c2413a);
+  --color-l-c9c9c6: var(--l-c9c9c6);
+  --color-l-d6d6d3: var(--l-d6d6d3);
+  --color-l-dadad8: var(--l-dadad8);
+  --color-l-e2e2e0: var(--l-e2e2e0);
+  --color-l-e4e4e2: var(--l-e4e4e2);
+  --color-l-ececea: var(--l-ececea);
+  --color-l-ededeb: var(--l-ededeb);
+  --color-l-efefed: var(--l-efefed);
+  --color-l-f1f1ef: var(--l-f1f1ef);
+  --color-l-f4f4f2: var(--l-f4f4f2);
+  --color-l-ffffff: var(--l-ffffff);
+  --color-s-000000: var(--s-000000);
+  --color-s-1f1f1e: var(--s-1f1f1e);
+  --color-s-2a2a29: var(--s-2a2a29);
+  --color-s-2f5f22: var(--s-2f5f22);
+  --color-s-3a3a39: var(--s-3a3a39);
+  --color-s-3e7a2e: var(--s-3e7a2e);
+  --color-s-3e9b47: var(--s-3e9b47);
+  --color-s-86d47e: var(--s-86d47e);
+  --color-s-c2413a: var(--s-c2413a);
+  --color-s-c9c9c6: var(--s-c9c9c6);
+  --color-s-cfcfcc: var(--s-cfcfcc);
+  --color-s-d3ebc9: var(--s-d3ebc9);
+  --color-s-dcdcd9: var(--s-dcdcd9);
+  --color-s-ddefd7: var(--s-ddefd7);
+  --color-s-e0a040: var(--s-e0a040);
+  --color-s-e0e0de: var(--s-e0e0de);
+  --color-s-e3f4dc: var(--s-e3f4dc);
+  --color-s-e4e4e2: var(--s-e4e4e2);
+  --color-s-e4ecfb: var(--s-e4ecfb);
+  --color-s-e9e9e7: var(--s-e9e9e7);
+  --color-s-ececea: var(--s-ececea);
+  --color-s-ededeb: var(--s-ededeb);
+  --color-s-efefed: var(--s-efefed);
+  --color-s-f1f1ef: var(--s-f1f1ef);
+  --color-s-f4f4f2: var(--s-f4f4f2);
+  --color-s-f6e4e1: var(--s-f6e4e1);
+  --color-s-f7f7f6: var(--s-f7f7f6);
+  --color-s-fafaf9: var(--s-fafaf9);
+  --color-s-fbe3e1: var(--s-fbe3e1);
+  --color-s-fbf0d9: var(--s-fbf0d9);
+  --color-s-fbfbfa: var(--s-fbfbfa);
+  --color-s-ffffff: var(--s-ffffff);
+  --color-s-overlay: var(--s-overlay);
+  --color-s-tint: var(--s-tint);
+  --color-s-sidebar: var(--s-sidebar);
+  --color-s-panel: var(--s-panel);
+  /* One typeface everywhere: even font-serif / font-mono resolve to Aspekta. */
+  --font-serif: var(--font-aspekta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-aspekta), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-aspekta), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
 body {
-  background: var(--background);
+  /* Sand-to-cream wash behind the frosted sidebar and content panel. */
+  background: radial-gradient(120% 80% at 0% 0%, #f7f1e6 0%, transparent 60%),
+    linear-gradient(160deg, #f1ebe1 0%, #ebe2d4 55%, #efe8dd 100%) fixed;
   color: var(--foreground);
-  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--font-aspekta), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Form controls don't inherit the page font by default in every browser. */
+input,
+select,
+textarea,
+button,
+option {
+  font-family: inherit;
+}
+
+/* Figures line up in columns — counts, money, dates. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Golden wash — the login/sign-up panel. */
+.wsw-gold {
+  background: radial-gradient(90% 70% at 80% 10%, #fff6d6 0%, transparent 60%),
+    linear-gradient(150deg, #fbe9b0 0%, #f6d77a 45%, #f0c552 100%);
 }

@@ -17,7 +17,7 @@ export function FinanceNav() {
   const pathname = usePathname()
 
   return (
-    <nav className="mb-5 flex flex-wrap gap-1 rounded-lg border border-[#E8E5DC] bg-white p-1">
+    <nav className="mb-5 flex flex-wrap gap-1 rounded-lg border border-l-ececea bg-s-ffffff p-1">
       {TABS.map((tab) => {
         const isActive =
           tab.href === '/dashboard/finance'
@@ -30,8 +30,8 @@ export function FinanceNav() {
             href={tab.href}
             className={`rounded-md px-3 py-1.5 text-sm transition ${
               isActive
-                ? 'bg-[#26251F] font-medium text-white'
-                : 'text-[#6B6858] hover:bg-[#FAF9F6]'
+                ? 'bg-s-1f1f1e font-medium text-white'
+                : 'text-i-6e6e6b hover:bg-s-f7f7f6'
             }`}
           >
             {tab.label}

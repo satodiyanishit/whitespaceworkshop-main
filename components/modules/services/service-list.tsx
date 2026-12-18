@@ -18,8 +18,8 @@ type Service = {
 }
 
 const field =
-  'w-full rounded-lg border border-[#E8E5DC] bg-white px-3 py-2 text-sm text-[#26251F] outline-none transition focus:border-[#C1502E] focus:ring-2 focus:ring-[#C1502E]/20'
-const label = 'mb-1.5 block text-sm font-medium text-[#26251F]'
+  'w-full rounded-lg border border-l-ececea bg-s-ffffff px-3 py-2 text-sm text-i-1f1f1e outline-none transition focus:border-l-2a2a29 focus:ring-2 focus:ring-l-2a2a29/20'
+const label = 'mb-1.5 block text-sm font-medium text-i-1f1f1e'
 
 export function ServiceList({
   services,
@@ -126,7 +126,7 @@ export function ServiceList({
           <button
             type="button"
             onClick={() => openForm()}
-            className="flex items-center gap-1.5 rounded-lg bg-[#C1502E] px-3.5 py-2 text-sm font-medium text-white transition hover:bg-[#A8431F]"
+            className="flex items-center gap-1.5 rounded-lg bg-s-2a2a29 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-s-000000"
           >
             <Plus className="h-4 w-4" />
             New service
@@ -135,13 +135,13 @@ export function ServiceList({
       )}
 
       {canManage && editing !== null && (
-        <form onSubmit={submit} className="space-y-4 rounded-xl border border-[#E8E5DC] bg-white p-5">
-          <h2 className="text-sm font-medium text-[#26251F]">
+        <form onSubmit={submit} className="space-y-4 rounded-2xl border border-l-ececea bg-s-ffffff p-5">
+          <h2 className="text-sm font-medium text-i-1f1f1e">
             {editing === 'new' ? 'New service' : 'Edit service'}
           </h2>
           <div>
             <label htmlFor="sname" className={label}>
-              Name <span className="text-[#C1502E]">*</span>
+              Name <span className="text-i-3e7a2e">*</span>
             </label>
             <input
               id="sname"
@@ -154,7 +154,7 @@ export function ServiceList({
           </div>
           <div>
             <label htmlFor="sdesc" className={label}>
-              Description <span className="font-normal text-[#8A8778]">(optional)</span>
+              Description <span className="font-normal text-i-8a8a87">(optional)</span>
             </label>
             <textarea
               id="sdesc"
@@ -169,14 +169,14 @@ export function ServiceList({
             <button
               type="button"
               onClick={() => setEditing(null)}
-              className="rounded-lg border border-[#E8E5DC] px-3.5 py-2 text-sm font-medium text-[#6B6858] transition hover:bg-[#FAF9F6]"
+              className="rounded-lg border border-l-ececea px-3.5 py-2 text-sm font-medium text-i-6e6e6b transition hover:bg-s-f7f7f6"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={pending}
-              className="rounded-lg bg-[#C1502E] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#A8431F] disabled:opacity-60"
+              className="rounded-lg bg-s-2a2a29 px-4 py-2 text-sm font-medium text-white transition hover:bg-s-000000 disabled:opacity-60"
             >
               {pending ? 'Saving…' : editing === 'new' ? 'Create service' : 'Save changes'}
             </button>
@@ -185,17 +185,17 @@ export function ServiceList({
       )}
 
       {error && (
-        <p role="alert" className="rounded-lg bg-[#FBEAE6] px-3.5 py-2.5 text-sm text-[#C1443B]">
+        <p role="alert" className="rounded-lg bg-s-fbe3e1 px-3.5 py-2.5 text-sm text-i-c2413a">
           {error}
         </p>
       )}
 
       {services.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-[#E8E5DC] bg-white py-16 text-center">
-          <Layers className="h-6 w-6 text-[#C9C6B8]" />
+        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-l-ececea bg-s-ffffff py-16 text-center">
+          <Layers className="h-6 w-6 text-i-c9c9c6" />
           <div>
-            <p className="text-sm font-medium text-[#26251F]">No services yet</p>
-            <p className="mt-0.5 text-xs text-[#8A8778]">
+            <p className="text-sm font-medium text-i-1f1f1e">No services yet</p>
+            <p className="mt-0.5 text-xs text-i-8a8a87">
               {canManage
                 ? 'Add the work you offer repeatedly so it can be picked on tasks and quotations.'
                 : 'An Admin hasn’t added any services yet.'}
@@ -203,10 +203,10 @@ export function ServiceList({
           </div>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-[#E8E5DC] bg-white">
+        <div className="overflow-x-auto rounded-2xl border border-l-ececea bg-s-ffffff">
           <table className="w-full min-w-[640px] text-sm">
             <thead>
-              <tr className="border-b border-[#F1EFE8] text-left text-xs text-[#8A8778]">
+              <tr className="border-b border-l-f1f1ef text-left text-xs text-i-8a8a87">
                 <th className="px-5 py-2.5 font-medium">Service</th>
                 <th className="w-20 px-3 py-2.5 text-right font-medium">Tasks</th>
                 <th className="w-28 px-3 py-2.5 text-right font-medium">Quote lines</th>
@@ -215,22 +215,22 @@ export function ServiceList({
                 {canManage && <th className="w-28 px-3 py-2.5" />}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F1EFE8]">
+            <tbody className="divide-y divide-l-f1f1ef">
               {services.map((s) => (
-                <tr key={s.id} className={s.isActive ? '' : 'text-[#8A8778]'}>
+                <tr key={s.id} className={s.isActive ? '' : 'text-i-8a8a87'}>
                   <td className="px-5 py-3">
-                    <p className={s.isActive ? 'font-medium text-[#26251F]' : 'font-medium'}>{s.name}</p>
+                    <p className={s.isActive ? 'font-medium text-i-1f1f1e' : 'font-medium'}>{s.name}</p>
                     {s.description && (
-                      <p className="mt-0.5 line-clamp-2 text-xs text-[#8A8778]">{s.description}</p>
+                      <p className="mt-0.5 line-clamp-2 text-xs text-i-8a8a87">{s.description}</p>
                     )}
                   </td>
                   <td className="px-3 py-3 text-right tabular-nums">{s.taskCount}</td>
                   <td className="px-3 py-3 text-right tabular-nums">{s.quotationCount}</td>
-                  <td className="px-3 py-3 tabular-nums text-[#8A8778]">{formatDateShort(s.createdAt)}</td>
+                  <td className="px-3 py-3 tabular-nums text-i-8a8a87">{formatDateShort(s.createdAt)}</td>
                   <td className="px-3 py-3">
                     <span
                       className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                        s.isActive ? 'bg-[#E9F2EC] text-[#3F7A50]' : 'bg-[#F1EFE8] text-[#8A8778]'
+                        s.isActive ? 'bg-s-e3f4dc text-i-3e7a2e' : 'bg-s-f1f1ef text-i-8a8a87'
                       }`}
                     >
                       {s.isActive ? 'Active' : 'Retired'}
@@ -244,7 +244,7 @@ export function ServiceList({
                           disabled={pending}
                           onClick={() => openForm(s)}
                           aria-label={`Edit ${s.name}`}
-                          className="rounded p-1.5 text-[#C9C6B8] transition hover:bg-[#FAF9F6] hover:text-[#C1502E] disabled:opacity-40"
+                          className="rounded p-1.5 text-i-c9c9c6 transition hover:bg-s-f7f7f6 hover:text-i-3e7a2e disabled:opacity-40"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
@@ -254,7 +254,7 @@ export function ServiceList({
                           onClick={() => toggleActive(s)}
                           aria-label={s.isActive ? `Retire ${s.name}` : `Restore ${s.name}`}
                           title={s.isActive ? 'Retire — hides it from pickers' : 'Restore'}
-                          className="rounded p-1.5 text-[#C9C6B8] transition hover:bg-[#FAF9F6] hover:text-[#C1502E] disabled:opacity-40"
+                          className="rounded p-1.5 text-i-c9c9c6 transition hover:bg-s-f7f7f6 hover:text-i-3e7a2e disabled:opacity-40"
                         >
                           {s.isActive ? (
                             <Archive className="h-3.5 w-3.5" />
@@ -268,7 +268,7 @@ export function ServiceList({
                           onClick={() => remove(s)}
                           aria-label={`Delete ${s.name}`}
                           title="Delete — only while nothing uses it"
-                          className="rounded p-1.5 text-[#C9C6B8] transition hover:bg-[#FBEAE6] hover:text-[#C1443B] disabled:opacity-40"
+                          className="rounded p-1.5 text-i-c9c9c6 transition hover:bg-s-fbe3e1 hover:text-i-c2413a disabled:opacity-40"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>

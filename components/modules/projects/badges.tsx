@@ -27,23 +27,24 @@ export const TYPE_LABEL: Record<ProjectType, string> = {
 }
 
 const STATUS_STYLE: Record<ProjectStatus, string> = {
-  BRIEF: 'bg-[#F1EFE8] text-[#6B6858]',
-  CONCEPT: 'bg-[#EAF0F7] text-[#3B6CA8]',
-  DRAFT: 'bg-[#F3EEF7] text-[#7A5AA8]',
-  REVISION: 'bg-[#FBF0E2] text-[#A87A2E]',
-  FINAL: 'bg-[#FAEDE8] text-[#C1502E]',
-  DELIVERED: 'bg-[#E8F1EA] text-[#3F7A50]',
+  BRIEF: 'bg-s-f1f1ef text-i-6e6e6b',
+  CONCEPT: 'bg-s-f1f1ef text-i-6e6e6b',
+  DRAFT: 'bg-s-e4ecfb text-i-3d63b8',
+  REVISION: 'bg-s-fbf0d9 text-i-a9741c',
+  FINAL: 'bg-s-e3f4dc text-i-3e7a2e',
+  DELIVERED: 'bg-s-e3f4dc text-i-3e7a2e',
 }
 
-const TYPE_STYLE: Record<ProjectType, string> = {
-  ARCHITECTURE: 'bg-[#E7EEF7] text-[#3B6CA8]',
-  INTERIOR: 'bg-[#F1EFE8] text-[#6B6858]',
-  BRANDING: 'bg-[#F1EFE8] text-[#6B6858]',
+/** The dot beside a project's type. */
+export const TYPE_COLOR: Record<ProjectType, string> = {
+  ARCHITECTURE: '#4F8FD9',
+  INTERIOR: '#C98A4B',
+  BRANDING: '#8B6FD6',
 }
 
 export function ProjectStatusBadge({ status }: { status: ProjectStatus }) {
   return (
-    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_STYLE[status]}`}>
+    <span className={`inline-flex whitespace-nowrap rounded-md px-2 py-0.5 text-[11.5px] ${STATUS_STYLE[status]}`}>
       {STATUS_LABEL[status]}
     </span>
   )
@@ -51,7 +52,8 @@ export function ProjectStatusBadge({ status }: { status: ProjectStatus }) {
 
 export function ProjectTypeBadge({ type }: { type: ProjectType }) {
   return (
-    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${TYPE_STYLE[type]}`}>
+    <span className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-md bg-s-f4f4f2 px-2 py-0.5 text-[11.5px] text-i-3a3a39">
+      <span className="h-1.5 w-1.5 rounded-full" style={{ background: TYPE_COLOR[type] }} />
       {TYPE_LABEL[type]}
     </span>
   )
@@ -65,8 +67,8 @@ export const TASK_STATUS_LABEL: Record<TaskStatus, string> = {
 }
 
 export const TASK_STATUS_STYLE: Record<TaskStatus, string> = {
-  TODO: 'bg-[#F1EFE8] text-[#6B6858]',
-  IN_PROGRESS: 'bg-[#EAF0F7] text-[#3B6CA8]',
-  REVIEW: 'bg-[#FBF0E2] text-[#A87A2E]',
-  DONE: 'bg-[#E8F1EA] text-[#3F7A50]',
+  TODO: 'bg-s-f1f1ef text-i-6e6e6b',
+  IN_PROGRESS: 'bg-s-e4ecfb text-i-3d63b8',
+  REVIEW: 'bg-s-fbf0d9 text-i-a9741c',
+  DONE: 'bg-s-e3f4dc text-i-3e7a2e',
 }

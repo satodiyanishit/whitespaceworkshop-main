@@ -8,8 +8,7 @@ export default async function ClientsPage() {
   return (
     <div>
       <div className="mb-5">
-        <h1 className="text-xl font-semibold text-[#26251F]">Clients</h1>
-        <p className="mt-0.5 text-sm text-[#8A8778]">
+        <p className="text-[13.5px] text-i-7a7a77">
           Every quotation, project and payment is filed under a client.
         </p>
       </div>

@@ -10,8 +10,7 @@ export default async function ServicesPage() {
   return (
     <div>
       <div className="mb-5">
-        <h1 className="text-xl font-semibold text-[#26251F]">Services</h1>
-        <p className="mt-0.5 text-sm text-[#8A8778]">
+        <p className="text-[13.5px] text-i-7a7a77">
           Work you offer repeatedly — name it once here and reuse it on tasks and
           quotations instead of starting a new project each time.
         </p>

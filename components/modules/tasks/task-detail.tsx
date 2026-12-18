@@ -13,7 +13,7 @@ import { SearchableSelect } from '@/components/ui/searchable-select'
 import { formatDate } from '@/lib/format'
 import { TASK_STATUS_LABEL, TASK_STATUS_STYLE, TYPE_LABEL } from '../projects/badges'
 
-type Task = {
+export type TaskDetail = {
   id: string
   title: string
   description: string | null
@@ -37,18 +37,18 @@ const TASK_STATUSES: TaskStatus[] = ['TODO', 'IN_PROGRESS', 'REVIEW', 'DONE']
 const PRIORITIES: Priority[] = ['LOW', 'MEDIUM', 'HIGH']
 const PRIORITY_LABEL: Record<Priority, string> = { LOW: 'Low', MEDIUM: 'Medium', HIGH: 'High' }
 const PRIORITY_STYLE: Record<Priority, string> = {
-  HIGH: 'bg-[#FBEAE6] text-[#C1443B]',
-  MEDIUM: 'bg-[#FBF0E2] text-[#A87A2E]',
-  LOW: 'bg-[#F1EFE8] text-[#6B6858]',
+  HIGH: 'bg-s-fbe3e1 text-i-c2413a',
+  MEDIUM: 'bg-s-fbf0d9 text-i-a9741c',
+  LOW: 'bg-s-f1f1ef text-i-6e6e6b',
 }
 
 const field =
-  'w-full rounded-lg border border-[#E8E5DC] bg-white px-3 py-2 text-sm text-[#26251F] outline-none transition focus:border-[#C1502E] focus:ring-2 focus:ring-[#C1502E]/20'
+  'w-full rounded-lg border border-l-ececea bg-s-ffffff px-3 py-2 text-sm text-i-1f1f1e outline-none transition focus:border-l-2a2a29 focus:ring-2 focus:ring-l-2a2a29/20'
 
 export function TaskDetailView({
-  task, canAssign, canDelete, isMine, assignableUsers, startEditing = false,
+  task, canAssign, canDelete, isMine, assignableUsers, startEditing = false, onDeleted,
 }: {
-  task: Task
+  task: TaskDetail
   /** Hand a task to someone else — everyone can. */
   canAssign: boolean
   /** Delete a task — Admins and above only. */
@@ -57,6 +57,8 @@ export function TaskDetailView({
   assignableUsers: { id: string; name: string; role: Role }[]
   /** Set by ?edit=1 so the board's pencil opens straight into the form. */
   startEditing?: boolean
+  /** Called once the task is in the recycle bin — the modal closes itself. */
+  onDeleted?: () => void
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -105,13 +107,13 @@ export function TaskDetailView({
   }
 
   function remove() {
-    if (!window.confirm(`Delete "${task.title}"? This cannot be undone.`)) return
+    if (!window.confirm(`Delete "${task.title}"? It moves to the recycle bin.`)) return
     setError(null)
     startTransition(async () => {
       try {
         const result = await deleteTask(task.id)
         if (!result.success) return setError(result.error ?? 'Could not delete that task.')
-        router.push('/dashboard/tasks')
+        onDeleted?.()
         router.refresh()
       } catch {
         setError('Could not delete that task. Refresh the page and try again.')
@@ -125,7 +127,7 @@ export function TaskDetailView({
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="rounded-xl border border-[#E8E5DC] bg-white p-5">
+      <div className="rounded-2xl border border-l-ececea bg-s-ffffff p-5">
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${TASK_STATUS_STYLE[task.status]}`}>
             {TASK_STATUS_LABEL[task.status]}
@@ -138,14 +140,14 @@ export function TaskDetailView({
         {editing ? (
           <form onSubmit={save} className="space-y-4">
             <div>
-              <label htmlFor="etitle" className="mb-1.5 block text-sm font-medium text-[#26251F]">
+              <label htmlFor="etitle" className="mb-1.5 block text-sm font-medium text-i-1f1f1e">
                 Title
               </label>
               <input id="etitle" value={title} onChange={(e) => setTitle(e.target.value)} className={field} />
             </div>
 
             <div>
-              <label htmlFor="edesc" className="mb-1.5 block text-sm font-medium text-[#26251F]">
+              <label htmlFor="edesc" className="mb-1.5 block text-sm font-medium text-i-1f1f1e">
                 Description
               </label>
               <textarea
@@ -158,7 +160,7 @@ export function TaskDetailView({
 
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
-                <label htmlFor="eprio" className="mb-1.5 block text-sm font-medium text-[#26251F]">Priority</label>
+                <label htmlFor="eprio" className="mb-1.5 block text-sm font-medium text-i-1f1f1e">Priority</label>
                 <SearchableSelect
                   id="eprio"
                   value={priority}
@@ -167,7 +169,7 @@ export function TaskDetailView({
                 />
               </div>
               <div>
-                <label htmlFor="edue" className="mb-1.5 block text-sm font-medium text-[#26251F]">Due date</label>
+                <label htmlFor="edue" className="mb-1.5 block text-sm font-medium text-i-1f1f1e">Due date</label>
                 <input id="edue" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={field} />
               </div>
             </div>
@@ -180,14 +182,14 @@ export function TaskDetailView({
                   setTitle(task.title)
                   setDescription(task.description ?? '')
                 }}
-                className="flex items-center gap-1.5 rounded-lg border border-[#E8E5DC] px-3.5 py-2 text-sm font-medium text-[#6B6858] transition hover:bg-[#FAF9F6]"
+                className="flex items-center gap-1.5 rounded-lg border border-l-ececea px-3.5 py-2 text-sm font-medium text-i-6e6e6b transition hover:bg-s-f7f7f6"
               >
                 <X className="h-3.5 w-3.5" />
                 Cancel
               </button>
               <button
                 type="submit" disabled={pending}
-                className="flex items-center gap-1.5 rounded-lg bg-[#C1502E] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#A8431F] disabled:opacity-60"
+                className="flex items-center gap-1.5 rounded-lg bg-s-2a2a29 px-4 py-2 text-sm font-medium text-white transition hover:bg-s-000000 disabled:opacity-60"
               >
                 <Check className="h-3.5 w-3.5" />
                 {pending ? 'Saving…' : 'Save'}
@@ -197,13 +199,13 @@ export function TaskDetailView({
         ) : (
           <>
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <h1 className="text-xl font-semibold text-[#26251F]">{task.title}</h1>
+              <h1 className="text-xl font-medium tracking-tight text-i-1f1f1e">{task.title}</h1>
               <div className="flex shrink-0 items-center gap-2">
                 {canEdit && (
                   <button
                     type="button"
                     onClick={() => setEditing(true)}
-                    className="flex items-center gap-1.5 rounded-lg border border-[#E8E5DC] px-3 py-2 text-sm font-medium text-[#6B6858] transition hover:border-[#C1502E]/40 hover:text-[#C1502E]"
+                    className="flex items-center gap-1.5 rounded-lg border border-l-ececea px-3 py-2 text-sm font-medium text-i-6e6e6b transition hover:border-l-d6d6d3 hover:text-i-3e7a2e"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                     Edit
@@ -214,7 +216,7 @@ export function TaskDetailView({
                     type="button"
                     disabled={pending}
                     onClick={remove}
-                    className="flex items-center gap-1.5 rounded-lg border border-[#E8E5DC] px-3 py-2 text-sm font-medium text-[#6B6858] transition hover:border-[#C1443B]/40 hover:text-[#C1443B] disabled:opacity-60"
+                    className="flex items-center gap-1.5 rounded-lg border border-l-ececea px-3 py-2 text-sm font-medium text-i-6e6e6b transition hover:border-l-c2413a/40 hover:text-i-c2413a disabled:opacity-60"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Delete
@@ -224,17 +226,17 @@ export function TaskDetailView({
             </div>
 
             {/* Description — the point of the screen */}
-            <div className="mt-4 border-t border-[#F1EFE8] pt-4">
-              <h2 className="mb-2 flex items-center gap-1.5 text-xs font-medium text-[#8A8778]">
+            <div className="mt-4 border-t border-l-f1f1ef pt-4">
+              <h2 className="mb-2 flex items-center gap-1.5 text-xs font-medium text-i-8a8a87">
                 <AlignLeft className="h-3.5 w-3.5" />
                 Description
               </h2>
               {task.description ? (
-                <p className="whitespace-pre-wrap text-sm leading-relaxed text-[#26251F]">
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-i-1f1f1e">
                   {task.description}
                 </p>
               ) : (
-                <p className="text-sm text-[#8A8778]">
+                <p className="text-sm text-i-8a8a87">
                   No description yet.
                   {canEdit && ' Use Edit to explain what needs doing.'}
                 </p>
@@ -245,10 +247,10 @@ export function TaskDetailView({
       </div>
 
       {/* Controls */}
-      <div className="rounded-xl border border-[#E8E5DC] bg-white p-5">
+      <div className="rounded-2xl border border-l-ececea bg-s-ffffff p-5">
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label htmlFor="sstatus" className="mb-1.5 block text-xs font-medium text-[#8A8778]">Stage</label>
+            <label htmlFor="sstatus" className="mb-1.5 block text-xs font-medium text-i-8a8a87">Stage</label>
             {canEdit ? (
               <SearchableSelect
                 id="sstatus"
@@ -258,12 +260,12 @@ export function TaskDetailView({
                 options={TASK_STATUSES.map((s) => ({ value: s, label: TASK_STATUS_LABEL[s] }))}
               />
             ) : (
-              <p className="text-sm text-[#26251F]">{TASK_STATUS_LABEL[task.status]}</p>
+              <p className="text-sm text-i-1f1f1e">{TASK_STATUS_LABEL[task.status]}</p>
             )}
           </div>
 
           <div>
-            <label htmlFor="sassignee" className="mb-1.5 block text-xs font-medium text-[#8A8778]">Assignee</label>
+            <label htmlFor="sassignee" className="mb-1.5 block text-xs font-medium text-i-8a8a87">Assignee</label>
             {canAssign ? (
               <AssigneePicker
                 size="md"
@@ -273,7 +275,7 @@ export function TaskDetailView({
                 onChange={(ids) => run(() => setTaskAssignees({ id: task.id, assigneeIds: ids }))}
               />
             ) : (
-              <p className={`text-sm ${isMine ? 'font-medium text-[#C1502E]' : 'text-[#26251F]'}`}>
+              <p className={`text-sm ${isMine ? 'font-medium text-i-3e7a2e' : 'text-i-1f1f1e'}`}>
                 {task.assignees.length === 0
                   ? 'Unassigned'
                   : task.assignees.map((a) => a.name).join(', ')}
@@ -283,8 +285,8 @@ export function TaskDetailView({
           </div>
 
           <div>
-            <p className="mb-1.5 text-xs font-medium text-[#8A8778]">Due</p>
-            <p className={`flex items-center gap-1.5 text-sm ${overdue ? 'font-medium text-[#C1443B]' : 'text-[#26251F]'}`}>
+            <p className="mb-1.5 text-xs font-medium text-i-8a8a87">Due</p>
+            <p className={`flex items-center gap-1.5 text-sm ${overdue ? 'font-medium text-i-c2413a' : 'text-i-1f1f1e'}`}>
               <Clock className="h-3.5 w-3.5" />
               {formatDate(task.dueDate)}
               {overdue && ' · overdue'}
@@ -295,19 +297,19 @@ export function TaskDetailView({
       </div>
 
       {/* Context */}
-      <div className="rounded-xl border border-[#E8E5DC] bg-white">
-        <div className="border-b border-[#F1EFE8] px-5 py-3.5">
-          <h2 className="text-sm font-medium text-[#26251F]">Belongs to</h2>
+      <div className="rounded-2xl border border-l-ececea bg-s-ffffff">
+        <div className="border-b border-l-f1f1ef px-5 py-3.5">
+          <h2 className="text-sm font-medium text-i-1f1f1e">Belongs to</h2>
         </div>
-        <div className="divide-y divide-[#F1EFE8]">
+        <div className="divide-y divide-l-f1f1ef">
           <Link
             href={`/dashboard/projects/${task.project.id}`}
-            className="flex items-center gap-3 px-5 py-3 transition hover:bg-[#FAF9F6]"
+            className="flex items-center gap-3 px-5 py-3 transition hover:bg-s-f7f7f6"
           >
-            <FolderKanban className="h-4 w-4 shrink-0 text-[#C9C6B8]" />
+            <FolderKanban className="h-4 w-4 shrink-0 text-i-c9c9c6" />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm text-[#26251F]">{task.project.title}</p>
-              <p className="text-xs text-[#8A8778]">
+              <p className="truncate text-sm text-i-1f1f1e">{task.project.title}</p>
+              <p className="text-xs text-i-8a8a87">
                 {TYPE_LABEL[task.project.type]} · {task.project.status.toLowerCase()}
                 {task.project.deadline && ` · due ${formatDate(task.project.deadline)}`}
               </p>
@@ -315,18 +317,18 @@ export function TaskDetailView({
           </Link>
           <Link
             href={`/dashboard/clients/${task.project.clientId}`}
-            className="flex items-center gap-3 px-5 py-3 transition hover:bg-[#FAF9F6]"
+            className="flex items-center gap-3 px-5 py-3 transition hover:bg-s-f7f7f6"
           >
-            <Building2 className="h-4 w-4 shrink-0 text-[#C9C6B8]" />
-            <p className="min-w-0 flex-1 truncate text-sm text-[#26251F]">{task.project.clientName}</p>
+            <Building2 className="h-4 w-4 shrink-0 text-i-c9c9c6" />
+            <p className="min-w-0 flex-1 truncate text-sm text-i-1f1f1e">{task.project.clientName}</p>
           </Link>
         </div>
       </div>
 
-      <p className="px-1 text-xs text-[#8A8778]">Created {formatDate(task.createdAt)}</p>
+      <p className="px-1 text-xs text-i-8a8a87">Created {formatDate(task.createdAt)}</p>
 
       {error && (
-        <p role="alert" className="rounded-lg bg-[#FBEAE6] px-3.5 py-2.5 text-sm text-[#C1443B]">
+        <p role="alert" className="rounded-lg bg-s-fbe3e1 px-3.5 py-2.5 text-sm text-i-c2413a">
           {error}
         </p>
       )}
