@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "dev:plain": "next dev",
-    "build": "next build --webpack",
+    "build": "prisma migrate deploy && next build --webpack",
+    "build:app": "next build --webpack",
     "build:deploy": "prisma migrate deploy && next build --webpack",
     "build:turbo": "next build",
     "start": "next start -p ${PORT:-3000}",
