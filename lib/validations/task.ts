@@ -45,3 +45,6 @@ export type CreateTaskInput = z.infer<typeof createTaskSchema>
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>
 export type SetTaskAssigneesInput = z.infer<typeof setTaskAssigneesSchema>
 export type UpdateTaskStatusInput = z.infer<typeof updateTaskStatusSchema>
+/** Orders the Tasks board can show (?sort=). 'newest' is the default. */
+export const TASK_SORTS = ['newest', 'oldest', 'priority'] as const
+export type TaskSort = (typeof TASK_SORTS)[number]

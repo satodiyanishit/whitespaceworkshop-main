@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Plus, Pencil, Layers, Archive, ArchiveRestore, Trash2 } from 'lucide-react'
 import { createService, updateService, deleteService } from '@/lib/actions/services'
-import { formatDateShort } from '@/lib/format'
+import { formatDateShort, inrExact } from '@/lib/format'
 import { useFormDraft } from '@/lib/use-form-draft'
 
 type Service = {
@@ -14,8 +14,16 @@ type Service = {
   isActive: boolean
   createdAt: Date | string
   taskCount: number
+  /** Quotation and invoice lines. */
   quotationCount: number
+  unit: string | null
+  category: string | null
+  /** Null unless the viewer may see rates. */
+  defaultRate: number | null
 }
+
+type FormValues = { name: string; description: string; unit: string; category: string; defaultRate: string }
+const EMPTY: FormValues = { name: '', description: '', unit: '', category: '', defaultRate: '' }
 
 const field =
   'w-full rounded-lg border border-l-ececea bg-s-ffffff px-3 py-2 text-sm text-i-1f1f1e outline-none transition focus:border-l-2a2a29 focus:ring-2 focus:ring-l-2a2a29/20'
@@ -24,9 +32,12 @@ const label = 'mb-1.5 block text-sm font-medium text-i-1f1f1e'
 export function ServiceList({
   services,
   canManage,
+  showRates = false,
 }: {
   services: Service[]
   canManage: boolean
+  /** Super Admin: default rates for quotation and invoice lines. */
+  showRates?: boolean
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -37,13 +48,14 @@ export function ServiceList({
   // A new service keeps what was typed across a refresh. An edit starts from
   // the saved values every time, and is held separately so that opening an
   // edit never overwrites the half-typed new service.
-  const draft = useFormDraft('service:new', { name: '', description: '' })
-  const [edit, setEdit] = useState({ name: '', description: '' })
+  const draft = useFormDraft<FormValues>('service:new', EMPTY)
+  const [edit, setEdit] = useState<FormValues>(EMPTY)
 
   const isNew = editing === 'new'
-  const { name, description } = isNew ? draft.values : edit
+  const values = isNew ? draft.values : edit
+  const { name, description } = values
 
-  function setField(patch: { name?: string; description?: string }) {
+  function setField(patch: Partial<FormValues>) {
     if (isNew) return draft.update(patch)
     setEdit((current) => ({ ...current, ...patch }))
   }
@@ -51,7 +63,13 @@ export function ServiceList({
   function openForm(service?: Service) {
     setError(null)
     setEditing(service?.id ?? 'new')
-    setEdit({ name: service?.name ?? '', description: service?.description ?? '' })
+    setEdit({
+      name: service?.name ?? '',
+      description: service?.description ?? '',
+      unit: service?.unit ?? '',
+      category: service?.category ?? '',
+      defaultRate: service?.defaultRate != null ? String(service.defaultRate) : '',
+    })
   }
 
   function submit(e: React.FormEvent) {
@@ -59,7 +77,15 @@ export function ServiceList({
     setError(null)
     if (name.trim().length < 2) return setError('Give the service a name.')
 
-    const payload = { name: name.trim(), description: description.trim() || undefined }
+    const rate = values.defaultRate.trim() === '' ? null : Number(values.defaultRate.replace(/,/g, ''))
+    if (rate !== null && !Number.isFinite(rate)) return setError('The rate must be a number.')
+    const payload = {
+      name: name.trim(),
+      description: description.trim() || undefined,
+      unit: values.unit,
+      category: values.category,
+      ...(showRates ? { defaultRate: rate } : {}),
+    }
 
     startTransition(async () => {
       const result =
@@ -80,7 +106,7 @@ export function ServiceList({
         ? `${service.taskCount} task${service.taskCount === 1 ? '' : 's'}`
         : null,
       service.quotationCount > 0
-        ? `${service.quotationCount} quotation line${service.quotationCount === 1 ? '' : 's'}`
+        ? `${service.quotationCount} quotation/invoice line${service.quotationCount === 1 ? '' : 's'}`
         : null,
     ]
       .filter(Boolean)
@@ -165,6 +191,22 @@ export function ServiceList({
               className={field}
             />
           </div>
+          <div className={`grid gap-4 ${showRates ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
+            {showRates && (
+              <div>
+                <label htmlFor="srate" className={label}>Default rate (₹)</label>
+                <input id="srate" inputMode="decimal" value={values.defaultRate} onChange={(e) => setField({ defaultRate: e.target.value })} className={`${field} tabular-nums`} />
+              </div>
+            )}
+            <div>
+              <label htmlFor="sunit" className={label}>Unit</label>
+              <input id="sunit" value={values.unit} onChange={(e) => setField({ unit: e.target.value })} placeholder="nos, sq. ft., month" className={field} />
+            </div>
+            <div>
+              <label htmlFor="scat" className={label}>Category</label>
+              <input id="scat" value={values.category} onChange={(e) => setField({ category: e.target.value })} placeholder="Branding, Interior…" className={field} />
+            </div>
+          </div>
           <div className="flex justify-end gap-2">
             <button
               type="button"
@@ -203,13 +245,14 @@ export function ServiceList({
           </div>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-l-ececea bg-s-ffffff">
+        <div className="relative overflow-x-auto rounded-2xl border border-l-ececea bg-s-ffffff">
           <table className="w-full min-w-[640px] text-sm">
             <thead>
               <tr className="border-b border-l-f1f1ef text-left text-xs text-i-8a8a87">
                 <th className="px-5 py-2.5 font-medium">Service</th>
+                {showRates && <th className="w-28 px-3 py-2.5 text-right font-medium">Rate</th>}
                 <th className="w-20 px-3 py-2.5 text-right font-medium">Tasks</th>
-                <th className="w-28 px-3 py-2.5 text-right font-medium">Quote lines</th>
+                <th className="w-28 px-3 py-2.5 text-right font-medium">Doc lines</th>
                 <th className="w-28 px-3 py-2.5 font-medium">Added</th>
                 <th className="w-24 px-3 py-2.5 font-medium">Status</th>
                 {canManage && <th className="w-28 px-3 py-2.5" />}
@@ -220,10 +263,16 @@ export function ServiceList({
                 <tr key={s.id} className={s.isActive ? '' : 'text-i-8a8a87'}>
                   <td className="px-5 py-3">
                     <p className={s.isActive ? 'font-medium text-i-1f1f1e' : 'font-medium'}>{s.name}</p>
+                    {(s.category || s.unit) && (
+                      <p className="mt-0.5 text-[11.5px] text-i-9a9a97">{[s.category, s.unit && `per ${s.unit}`].filter(Boolean).join(' · ')}</p>
+                    )}
                     {s.description && (
                       <p className="mt-0.5 line-clamp-2 text-xs text-i-8a8a87">{s.description}</p>
                     )}
                   </td>
+                  {showRates && (
+                    <td className="px-3 py-3 text-right tabular-nums">{s.defaultRate !== null ? inrExact(s.defaultRate) : '—'}</td>
+                  )}
                   <td className="px-3 py-3 text-right tabular-nums">{s.taskCount}</td>
                   <td className="px-3 py-3 text-right tabular-nums">{s.quotationCount}</td>
                   <td className="px-3 py-3 tabular-nums text-i-8a8a87">{formatDateShort(s.createdAt)}</td>

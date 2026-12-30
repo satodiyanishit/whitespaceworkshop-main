@@ -1,4 +1,6 @@
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { ChevronRight, FileText } from 'lucide-react'
 import { auth } from '@/lib/auth'
 import { ChangePasswordForm } from '@/components/modules/settings/change-password-form'
 
@@ -28,6 +30,25 @@ export default async function SettingsPage() {
           Only a Super Admin can change your role, from Team &amp; Roles.
         </p>
       </div>
+
+      {/* The document system is Super Admin only — proxy.ts guards the page too. */}
+      {session.user.role === 'SUPER_ADMIN' && (
+        <Link
+          href="/dashboard/settings/documents"
+          className="mb-4 flex items-center gap-3 rounded-2xl border border-l-ececea bg-s-ffffff p-5 transition hover:border-l-d6d6d3"
+        >
+          <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-s-3a3a39 text-white">
+            <FileText className="h-[17px] w-[17px]" />
+          </span>
+          <span className="flex-1">
+            <span className="block text-sm font-medium text-i-1f1f1e">Documents</span>
+            <span className="block text-xs text-i-8a8a87">
+              Studio details, terms and every printed text on quotations, proposals, invoices and statements; numbering.
+            </span>
+          </span>
+          <ChevronRight className="h-4 w-4 text-i-9a9a97" />
+        </Link>
+      )}
 
       <ChangePasswordForm />
     </div>

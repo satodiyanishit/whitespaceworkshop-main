@@ -16,6 +16,37 @@ export type ClientFormValues = {
   phone: string | null
   address: string | null
   notes: string | null
+  contactPerson?: string | null
+  gstin?: string | null
+  state?: string | null
+  stateCode?: string | null
+  placeOfSupply?: string | null
+}
+
+/** What a saved client hands back to the form's caller. */
+export type SavedClient = {
+  id: string
+  name: string
+  companyName: string | null
+  email: string | null
+  phone: string | null
+  address: string | null
+  contactPerson: string | null
+  gstin: string | null
+  state: string | null
+  stateCode: string | null
+  placeOfSupply: string | null
+}
+
+/** Gujarat is the studio's state; its GST state code is 24. */
+const STATE_CODES: Record<string, string> = {
+  'andaman and nicobar islands': '35', 'andhra pradesh': '37', 'arunachal pradesh': '12', assam: '18',
+  bihar: '10', chandigarh: '04', chhattisgarh: '22', 'dadra and nagar haveli and daman and diu': '26',
+  delhi: '07', goa: '30', gujarat: '24', haryana: '06', 'himachal pradesh': '02', 'jammu and kashmir': '01',
+  jharkhand: '20', karnataka: '29', kerala: '32', ladakh: '38', lakshadweep: '31', 'madhya pradesh': '23',
+  maharashtra: '27', manipur: '14', meghalaya: '17', mizoram: '15', nagaland: '13', odisha: '21',
+  puducherry: '34', punjab: '03', rajasthan: '08', sikkim: '11', 'tamil nadu': '33', telangana: '36',
+  tripura: '16', 'uttar pradesh': '09', uttarakhand: '05', 'west bengal': '19',
 }
 
 const field =
@@ -31,9 +62,15 @@ function trimmed(value: string) {
 export function ClientForm({
   initial,
   onClose,
+  onSaved,
+  showBilling = false,
 }: {
   initial?: ClientFormValues
   onClose: () => void
+  /** Called with the saved client — the document editor selects it. */
+  onSaved?: (client: SavedClient) => void
+  /** GSTIN, state and the rest: Super Admin only (the server agrees). */
+  showBilling?: boolean
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -47,8 +84,25 @@ export function ClientForm({
     companyName: initial?.companyName ?? '',
     phone: initial?.phone ?? '',
     notes: initial?.notes ?? '',
+    email: initial?.email ?? '',
+    address: initial?.address ?? '',
+    contactPerson: initial?.contactPerson ?? '',
+    gstin: initial?.gstin ?? '',
+    state: initial?.state ?? '',
+    stateCode: initial?.stateCode ?? '',
+    placeOfSupply: initial?.placeOfSupply ?? '',
   })
   const { name, companyName, phone, notes } = values
+
+  /** Typing a known state fills its code (and place of supply, if blank). */
+  function setState(state: string) {
+    const code = STATE_CODES[state.trim().toLowerCase()]
+    update({
+      state,
+      ...(code ? { stateCode: code } : {}),
+      ...(code && !values.placeOfSupply.trim() ? { placeOfSupply: state.trim() } : {}),
+    })
+  }
 
   useEffect(() => {
     firstField.current?.focus()
@@ -74,6 +128,18 @@ export function ClientForm({
         companyName: trimmed(companyName),
         phone: trimmed(phone),
         notes: trimmed(notes),
+        // Sent as typed (blank clears) — only when the section is shown.
+        ...(showBilling
+          ? {
+              email: values.email.trim(),
+              address: values.address.trim(),
+              contactPerson: values.contactPerson.trim(),
+              gstin: values.gstin.trim(),
+              state: values.state.trim(),
+              stateCode: values.stateCode.trim(),
+              placeOfSupply: values.placeOfSupply.trim(),
+            }
+          : {}),
       }
 
       const result = initial?.id
@@ -85,6 +151,19 @@ export function ClientForm({
         return
       }
       clear()
+      onSaved?.({
+        id: result.client.id,
+        name: result.client.name,
+        companyName: result.client.companyName,
+        email: result.client.email,
+        phone: result.client.phone,
+        address: result.client.address,
+        contactPerson: result.client.contactPerson,
+        gstin: result.client.gstin,
+        state: result.client.state,
+        stateCode: result.client.stateCode,
+        placeOfSupply: result.client.placeOfSupply,
+      })
       onClose()
       router.refresh()
     })
@@ -154,6 +233,86 @@ export function ClientForm({
               />
             </div>
           </div>
+
+          {showBilling && (
+            <fieldset className="space-y-4 rounded-xl border border-l-f1f1ef p-4">
+              <legend className="px-1 text-xs text-i-8a8a87">For quotations and invoices</legend>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="ccontact" className={label}>Contact person</label>
+                  <input
+                    id="ccontact"
+                    value={values.contactPerson}
+                    onChange={(e) => update({ contactPerson: e.target.value })}
+                    placeholder="If not the client themself"
+                    className={field}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="cemail" className={label}>Email</label>
+                  <input
+                    id="cemail"
+                    type="email"
+                    value={values.email}
+                    onChange={(e) => update({ email: e.target.value })}
+                    className={field}
+                  />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="caddress" className={label}>Address</label>
+                <textarea
+                  id="caddress"
+                  rows={2}
+                  value={values.address}
+                  onChange={(e) => update({ address: e.target.value })}
+                  className={field}
+                />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="cgstin" className={label}>GSTIN</label>
+                  <input
+                    id="cgstin"
+                    value={values.gstin}
+                    onChange={(e) => update({ gstin: e.target.value.toUpperCase() })}
+                    placeholder="Optional — 15 characters"
+                    maxLength={15}
+                    className={`${field} uppercase tabular-nums placeholder:normal-case`}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="cstate" className={label}>State</label>
+                  <input
+                    id="cstate"
+                    value={values.state}
+                    onChange={(e) => setState(e.target.value)}
+                    placeholder="Gujarat"
+                    className={field}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="cstatecode" className={label}>State code</label>
+                  <input
+                    id="cstatecode"
+                    value={values.stateCode}
+                    onChange={(e) => update({ stateCode: e.target.value })}
+                    placeholder="24"
+                    className={`${field} tabular-nums`}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="cpos" className={label}>Place of supply</label>
+                  <input
+                    id="cpos"
+                    value={values.placeOfSupply}
+                    onChange={(e) => update({ placeOfSupply: e.target.value })}
+                    className={field}
+                  />
+                </div>
+              </div>
+            </fieldset>
+          )}
 
           <div>
             <label htmlFor="cnotes" className={label}>Notes</label>

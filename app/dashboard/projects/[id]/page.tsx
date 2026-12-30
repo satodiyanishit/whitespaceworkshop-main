@@ -33,6 +33,8 @@ export default async function ProjectDetailPage({
 
       <ProjectDetailView
         canManage={canManage}
+        // Quotations are Super Admin only; others see the number, not a link.
+        canOpenQuotation={session?.user?.role === 'SUPER_ADMIN'}
         currentUserId={session!.user.id}
         assignableUsers={assignable}
         project={{
@@ -62,6 +64,7 @@ export default async function ProjectDetailPage({
             status: t.status,
             priority: t.priority,
             dueDate: t.dueDate,
+            completedAt: t.completedAt,
             assignees: t.assignees.map((a) => ({ id: a.user.id, name: a.user.name })),
           })),
           revisions: project.revisions.map((r) => ({

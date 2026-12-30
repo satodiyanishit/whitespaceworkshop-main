@@ -18,10 +18,13 @@ type Row = ClientFormValues & {
 export function ClientList({
   clients,
   canDelete,
+  isSuperAdmin = false,
 }: {
   clients: Row[]
   /** Deleting a client is Admin+, like deleting a task. */
   canDelete: boolean
+  /** Shows the GST / billing fields in the form. */
+  isSuperAdmin?: boolean
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -119,7 +122,7 @@ export function ClientList({
           )}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-l-ececea bg-s-ffffff">
+        <div className="relative overflow-x-auto rounded-2xl border border-l-ececea bg-s-ffffff">
           <table className="w-full min-w-[720px] text-sm">
             <thead>
               <tr className="border-b border-l-f1f1ef text-left text-xs text-i-8a8a87">
@@ -196,6 +199,7 @@ export function ClientList({
         {formOpen && (
           <ClientForm
             initial={formFor ?? undefined}
+            showBilling={isSuperAdmin}
             onClose={() => setFormOpen(false)}
           />
         )}

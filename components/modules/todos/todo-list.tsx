@@ -237,7 +237,7 @@ export function TodoList({
           {t.description && <div className="truncate text-xs text-i-9a9a97">{t.description}</div>}
         </div>
 
-        <span className="flex shrink-0 items-center opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
+        <span className="flex shrink-0 items-center opacity-0 transition group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
           <button
             type="button"
             disabled={pending}

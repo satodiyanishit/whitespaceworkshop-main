@@ -20,9 +20,35 @@ export async function listServices(options?: { activeOnly?: boolean }) {
 
   return db.service.findMany({
     where: { deletedAt: null, ...(options?.activeOnly ? { isActive: true } : {}) },
-    include: { _count: { select: { tasks: true, quotationItems: true } } },
+    include: { _count: { select: { tasks: true, quotationItems: true, invoiceItems: true } } },
     orderBy: [{ isActive: 'desc' }, { name: 'asc' }],
   })
+}
+
+/** Blank unit/category → NULL; the rate as a Decimal. */
+function serviceData<T extends { defaultRate?: number | null; unit?: string; category?: string }>(data: T) {
+  const { defaultRate, unit, category, ...rest } = data
+  return {
+    ...rest,
+    ...(defaultRate !== undefined
+      ? { defaultRate: defaultRate === null ? null : new Prisma.Decimal(defaultRate.toFixed(2)) }
+      : {}),
+    ...(unit !== undefined ? { unit: unit || null } : {}),
+    ...(category !== undefined ? { category: category || null } : {}),
+  }
+}
+
+/** Decimals can't cross to the browser; send the rate as a number. */
+function plainService<T extends { defaultRate: Prisma.Decimal | null }>(service: T) {
+  return { ...service, defaultRate: service.defaultRate ? Number(service.defaultRate.toString()) : null }
+}
+
+/** The default rate is pricing — the document system's, so Super Admin only. */
+function withoutRateUnlessSuper<T extends { defaultRate?: number | null }>(data: T, role: string): T {
+  if (role === 'SUPER_ADMIN') return data
+  const { defaultRate: _drop, ...rest } = data
+  void _drop
+  return rest as T
 }
 
 export async function createService(input: CreateServiceInput) {
@@ -34,11 +60,11 @@ export async function createService(input: CreateServiceInput) {
   }
 
   const service = await db.service.create({
-    data: { ...parsed.data, createdById: session.user.id },
+    data: { ...serviceData(withoutRateUnlessSuper(parsed.data, session.user.role)), createdById: session.user.id },
   })
 
   revalidatePath('/dashboard/services')
-  return { success: true as const, service }
+  return { success: true as const, service: plainService(service) }
 }
 
 /**
@@ -47,7 +73,7 @@ export async function createService(input: CreateServiceInput) {
  * pointing at it, so history still reads correctly. See deleteService.
  */
 export async function updateService(input: UpdateServiceInput) {
-  await requireRole(['SUPER_ADMIN', 'ADMIN'])
+  const session = await requireRole(['SUPER_ADMIN', 'ADMIN'])
 
   const parsed = updateServiceSchema.safeParse(input)
   if (!parsed.success) {
@@ -57,10 +83,10 @@ export async function updateService(input: UpdateServiceInput) {
   const { id, ...data } = parsed.data
 
   try {
-    const service = await db.service.update({ where: { id, deletedAt: null }, data })
+    const service = await db.service.update({ where: { id, deletedAt: null }, data: serviceData(withoutRateUnlessSuper(data, session.user.role)) })
 
     revalidatePath('/dashboard/services')
-    return { success: true as const, service }
+    return { success: true as const, service: plainService(service) }
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
       return { success: false as const, error: 'That service no longer exists — refresh the page.' }
@@ -83,23 +109,23 @@ export async function deleteService(id: string) {
 
   const service = await db.service.findFirst({
     where: { id, deletedAt: null },
-    include: { _count: { select: { tasks: true, quotationItems: true } } },
+    include: { _count: { select: { tasks: true, quotationItems: true, invoiceItems: true } } },
   })
 
   if (!service) {
     return { success: false as const, error: 'That service no longer exists — refresh the page.' }
   }
 
-  const { tasks, quotationItems } = service._count
-  if (tasks > 0 || quotationItems > 0) {
-    const used = [
+  const { tasks, quotationItems, invoiceItems } = service._count
+  if (tasks > 0 || quotationItems > 0 || invoiceItems > 0) {
+    const parts = [
       tasks > 0 ? `${tasks} task${tasks === 1 ? '' : 's'}` : null,
       quotationItems > 0
         ? `${quotationItems} quotation line${quotationItems === 1 ? '' : 's'}`
         : null,
-    ]
-      .filter(Boolean)
-      .join(' and ')
+      invoiceItems > 0 ? `${invoiceItems} invoice line${invoiceItems === 1 ? '' : 's'}` : null,
+    ].filter(Boolean) as string[]
+    const used = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]
 
     return {
       success: false as const,

@@ -5,7 +5,7 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   Building2, FileText, Plus, CalendarDays, Trash2, UserPlus,
-  CheckCircle2, Paperclip, RefreshCw, ExternalLink, UserRound,
+  CheckCircle2, Paperclip, RefreshCw, ExternalLink, UserRound, X,
 } from 'lucide-react'
 import type {
   ApprovalStatus, Priority, ProjectStatus, ProjectType, Role, TaskStatus,
@@ -15,6 +15,8 @@ import { createTask, updateTaskStatus, setTaskAssignees, deleteTask } from '@/li
 import { AssigneePicker } from '@/components/modules/tasks/assignee-picker'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { inr, formatDate } from '@/lib/format'
+import { istDay } from '@/lib/billing/status'
+import { Chip } from '@/components/ui/kit'
 import {
   ProjectStatusBadge, ProjectTypeBadge, PROJECT_STATUSES, STATUS_LABEL,
   TASK_STATUS_LABEL, TASK_STATUS_STYLE,
@@ -37,6 +39,8 @@ type Detail = {
   tasks: {
     id: string; title: string; status: TaskStatus; priority: Priority
     dueDate: Date | string | null
+    /** When it was last moved into Done; null for a task that isn't done. */
+    completedAt: Date | string | null
     assignees: { id: string; name: string }[]
   }[]
   revisions: { id: string; itemType: string; revisionNumber: number; revisionLimit: number }[]
@@ -68,10 +72,11 @@ function Card({ title, count, action, children }: {
 }
 
 export function ProjectDetailView({
-  project, canManage, currentUserId, assignableUsers,
+  project, canManage, currentUserId, assignableUsers, canOpenQuotation = false,
 }: {
   project: Detail
   canManage: boolean
+  canOpenQuotation?: boolean
   currentUserId: string
   assignableUsers: { id: string; name: string; role: Role }[]
 }) {
@@ -81,6 +86,11 @@ export function ProjectDetailView({
   const [newTask, setNewTask] = useState('')
   // Every new task needs someone on it, here as much as on the Tasks board.
   const [newTaskAssignees, setNewTaskAssignees] = useState<string[]>([])
+  // "Done only" filter, optionally between two completion dates (YYYY-MM-DD,
+  // inclusive, compared as India dates so a late-evening finish counts that day).
+  const [doneOnly, setDoneOnly] = useState(false)
+  const [doneFrom, setDoneFrom] = useState('')
+  const [doneTo, setDoneTo] = useState('')
 
   function run(fn: () => Promise<{ success: boolean; error?: string }>) {
     setError(null)
@@ -99,6 +109,22 @@ export function ProjectDetailView({
 
   const done = project.tasks.filter((t) => t.status === 'DONE').length
   const pct = project.tasks.length === 0 ? 0 : Math.round((done / project.tasks.length) * 100)
+
+  const rangeBackwards = doneOnly && doneFrom !== '' && doneTo !== '' && doneFrom > doneTo
+  const shownTasks = !doneOnly
+    ? project.tasks
+    : project.tasks.filter((t) => {
+        if (t.status !== 'DONE') return false
+        if (!doneFrom && !doneTo) return true
+        if (!t.completedAt) return false
+        const day = istDay(t.completedAt)
+        return (!doneFrom || day >= doneFrom) && (!doneTo || day <= doneTo)
+      })
+  const clearDoneFilter = () => {
+    setDoneOnly(false)
+    setDoneFrom('')
+    setDoneTo('')
+  }
 
 
   return (
@@ -122,7 +148,13 @@ export function ProjectDetailView({
             </Link>
           </div>
 
-          {project.quotation && (
+          {project.quotation && !canOpenQuotation && (
+            <span className="flex shrink-0 items-center gap-2 rounded-lg border border-l-ececea px-3 py-2 text-sm text-i-6e6e6b">
+              <FileText className="h-3.5 w-3.5" />
+              {project.quotation.quotationNumber}
+            </span>
+          )}
+          {project.quotation && canOpenQuotation && (
             <Link
               href={`/dashboard/quotations/${project.quotation.id}`}
               className="flex shrink-0 items-center gap-2 rounded-lg border border-l-ececea px-3 py-2 text-sm text-i-6e6e6b transition hover:border-l-d6d6d3 hover:text-i-3e7a2e"
@@ -215,12 +247,71 @@ export function ProjectDetailView({
       </Card>
 
       {/* ----------------------------------------------------------- tasks */}
-      <Card title="Tasks" count={project.tasks.length}>
+      <Card
+        title="Tasks"
+        count={project.tasks.length}
+        action={
+          project.tasks.length > 0 && (
+            <Chip
+              active={doneOnly}
+              count={done}
+              onClick={() => (doneOnly ? clearDoneFilter() : setDoneOnly(true))}
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              Done only
+            </Chip>
+          )
+        }
+      >
+        {doneOnly && (
+          <div className="flex flex-col gap-2 border-b border-l-f1f1ef bg-s-fbfbfa px-5 py-3 sm:flex-row sm:flex-wrap sm:items-center">
+            <span className="text-xs text-i-6e6e6b">Completed between</span>
+            <div className="flex items-center gap-2">
+              <input
+                type="date"
+                value={doneFrom}
+                max={doneTo || undefined}
+                onChange={(e) => setDoneFrom(e.target.value)}
+                aria-label="Completed from"
+                className={`${field} h-[32px] min-w-0 flex-1 py-1 text-xs sm:w-[150px] sm:flex-none`}
+              />
+              <span className="text-xs text-i-8a8a87">to</span>
+              <input
+                type="date"
+                value={doneTo}
+                min={doneFrom || undefined}
+                onChange={(e) => setDoneTo(e.target.value)}
+                aria-label="Completed to"
+                className={`${field} h-[32px] min-w-0 flex-1 py-1 text-xs sm:w-[150px] sm:flex-none`}
+              />
+            </div>
+            <div className="flex items-center justify-between gap-2 sm:ml-auto">
+              <span className="text-xs text-i-8a8a87">
+                {shownTasks.length} {shownTasks.length === 1 ? 'task' : 'tasks'}
+              </span>
+              <button
+                type="button"
+                onClick={clearDoneFilter}
+                className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-i-6e6e6b transition hover:bg-s-f1f1ef hover:text-i-1f1f1e"
+              >
+                <X className="h-3 w-3" />
+                Clear
+              </button>
+            </div>
+          </div>
+        )}
+
         {project.tasks.length === 0 ? (
           <p className="px-5 py-8 text-center text-xs text-i-8a8a87">No tasks yet.</p>
+        ) : rangeBackwards ? (
+          <p className="px-5 py-8 text-center text-xs text-i-c2413a">The From date is after the To date.</p>
+        ) : shownTasks.length === 0 ? (
+          <p className="px-5 py-8 text-center text-xs text-i-8a8a87">
+            {doneFrom || doneTo ? 'No tasks were completed in those dates.' : 'No tasks are done yet.'}
+          </p>
         ) : (
           <ul className="divide-y divide-l-f1f1ef">
-            {project.tasks.map((t) => {
+            {shownTasks.map((t) => {
               const isMine = t.assignees.some((a) => a.id === currentUserId)
               const canEditTask = canManage || isMine
               return (
@@ -245,6 +336,7 @@ export function ProjectDetailView({
                         ? 'Unassigned'
                         : t.assignees.map((a) => a.name).join(', ')}
                       {t.dueDate && ` · due ${formatDate(t.dueDate)}`}
+                      {t.status === 'DONE' && t.completedAt && ` · done ${formatDate(t.completedAt)}`}
                     </p>
                   </div>
 
@@ -313,13 +405,13 @@ export function ProjectDetailView({
                 return r
               })
             }}
-            className="flex gap-2 border-t border-l-f1f1ef px-5 py-3.5"
+            className="flex flex-wrap gap-2 border-t border-l-f1f1ef px-5 py-3.5"
           >
             <input
               value={newTask}
               onChange={(e) => setNewTask(e.target.value)}
               placeholder="Add a task…"
-              className={`${field} flex-1`}
+              className={`${field} w-full min-w-0 sm:w-auto sm:flex-1`}
             />
             <AssigneePicker
               searchFrom={2}
@@ -332,7 +424,7 @@ export function ProjectDetailView({
             <button
               type="submit"
               disabled={pending}
-              className="flex items-center gap-1.5 rounded-lg border border-l-ececea px-3 py-2 text-sm font-medium text-i-6e6e6b transition hover:border-l-d6d6d3 hover:text-i-3e7a2e disabled:opacity-60"
+              className="ml-auto flex items-center gap-1.5 rounded-lg border border-l-ececea px-3 py-2 text-sm font-medium text-i-6e6e6b transition hover:border-l-d6d6d3 hover:text-i-3e7a2e disabled:opacity-60 sm:ml-0"
             >
               <Plus className="h-4 w-4" />
               Add

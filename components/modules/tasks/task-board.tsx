@@ -21,6 +21,7 @@ import {
   dueTone,
 } from '@/components/ui/kit'
 import { formatDateShort } from '@/lib/format'
+import { TASK_SORTS, type TaskSort } from '@/lib/validations/task'
 import { AnimatePresence, motion } from 'motion/react'
 import { SPRING } from '@/components/ui/motion'
 
@@ -58,6 +59,21 @@ const QUICK: { id: string; label: string; test: (t: Task) => boolean }[] = [
   },
 ]
 
+const SORT_LABEL: Record<TaskSort, string> = {
+  newest: 'Sort: Newest',
+  oldest: 'Sort: Oldest',
+  priority: 'Sort: Priority',
+}
+const PRIORITY_RANK: Record<Priority, number> = { HIGH: 0, MEDIUM: 1, LOW: 2 }
+const time = (d: Date | string) => new Date(d).getTime()
+/** Priority sorts High → Low; tasks of equal priority stay newest first. */
+const COMPARE: Record<TaskSort, (a: Task, b: Task) => number> = {
+  newest: (a, b) => time(b.createdAt) - time(a.createdAt),
+  oldest: (a, b) => time(a.createdAt) - time(b.createdAt),
+  priority: (a, b) =>
+    PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] || time(b.createdAt) - time(a.createdAt),
+}
+
 /** Forces the shared select into the pill shape the filter row uses. */
 const PILL_SELECT =
   'h-7! rounded-full! border-l-e2e2e0! py-0! pl-3! pr-2.5! text-[12.5px]! text-i-3a3a39! hover:border-l-d6d6d3!'
@@ -72,6 +88,7 @@ export function TaskBoard({
   activeType,
   onlyMine,
   activeAssignee,
+  activeSort,
   showAssigneeFilter,
   currentUserId,
   openTask,
@@ -91,6 +108,8 @@ export function TaskBoard({
   onlyMine: boolean
   /** A team member's id, 'unassigned', or null for everyone. */
   activeAssignee: string | null
+  /** Order of the cards in every column; 'newest' is the default. */
+  activeSort: TaskSort
   showAssigneeFilter: boolean
   /** The task named by ?task= in the URL, shown in the modal. */
   openTask: TaskDetail | null
@@ -141,6 +160,7 @@ export function TaskBoard({
     type?: ProjectType | null
     mine?: boolean
     assignee?: string | null
+    sort?: TaskSort
   }) {
     const params = new URLSearchParams()
     const type = next.type === undefined ? activeType : next.type
@@ -153,6 +173,8 @@ export function TaskBoard({
     if (type) params.set('type', type)
     if (mine) params.set('mine', '1')
     if (assignee) params.set('assignee', assignee)
+    const sort = next.sort ?? activeSort
+    if (sort !== 'newest') params.set('sort', sort)
     const qs = params.toString()
     return qs ? `/dashboard/tasks?${qs}` : '/dashboard/tasks'
   }
@@ -167,18 +189,20 @@ export function TaskBoard({
     router.push(filterHref({}), { scroll: false })
     // filterHref only reads props, which this callback is rebuilt alongside.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [router, activeType, onlyMine, activeAssignee])
+  }, [router, activeType, onlyMine, activeAssignee, activeSort])
 
   const open = tasks.filter((t) => t.status !== 'DONE')
   const quickDef = QUICK.find((q) => q.id === quick)
   const needle = query.trim().toLowerCase()
-  const shown = tasks.filter(
-    (t) =>
-      (!quickDef || (t.status !== 'DONE' && quickDef.test(t))) &&
-      (!needle ||
-        t.title.toLowerCase().includes(needle) ||
-        t.projectTitle.toLowerCase().includes(needle))
-  )
+  const shown = tasks
+    .filter(
+      (t) =>
+        (!quickDef || (t.status !== 'DONE' && quickDef.test(t))) &&
+        (!needle ||
+          t.title.toLowerCase().includes(needle) ||
+          t.projectTitle.toLowerCase().includes(needle))
+    )
+    .sort(COMPARE[activeSort])
 
   return (
     <div className="flex flex-col gap-[18px]">
@@ -231,7 +255,19 @@ export function TaskBoard({
 
         <span className="flex-1" />
 
-        <label className="flex h-[30px] w-[200px] items-center gap-1.5 rounded-[9px] border border-l-e2e2e0 bg-s-ffffff px-2.5 text-[12.5px] focus-within:border-l-2a2a29">
+        {/* Sort and search travel together, so a wrap never strands one. */}
+        <div className="flex w-full items-center gap-1.5 sm:ml-auto sm:w-auto">
+        <div className="w-[140px] shrink-0">
+          <SearchableSelect
+            value={activeSort}
+            ariaLabel="Sort tasks"
+            className={PILL_SELECT}
+            onChange={(v) => router.push(filterHref({ sort: (v || 'newest') as TaskSort }))}
+            options={TASK_SORTS.map((s) => ({ value: s, label: SORT_LABEL[s] }))}
+          />
+        </div>
+
+        <label className="flex h-[30px] min-w-0 flex-1 items-center gap-1.5 sm:w-[180px] sm:flex-none rounded-[9px] border border-l-e2e2e0 bg-s-ffffff px-2.5 text-[12.5px] focus-within:border-l-2a2a29">
           <Search className="h-[13px] w-[13px] shrink-0 text-i-9a9a97" />
           <input
             value={query}
@@ -241,6 +277,7 @@ export function TaskBoard({
             className="w-full bg-transparent outline-none placeholder:text-i-9a9a97"
           />
         </label>
+        </div>
       </div>
 
       {/* Only truly empty when there's nothing to show and nothing to add to. */}
@@ -261,8 +298,10 @@ export function TaskBoard({
           </Link>
         </div>
       ) : (
-        <div className="-mx-1 overflow-x-auto px-1 pb-1.5">
-          <div className="flex items-start gap-3">
+        // Phones: one column at a time, swiped sideways. Tablets: two columns
+        // per row. Desktops: all four side by side, sharing the full width.
+        <div className="-mx-4 snap-x snap-mandatory overflow-x-auto scroll-px-4 px-4 pb-1.5 sm:-mx-1 sm:scroll-px-1 sm:px-1 md:mx-0 md:snap-none md:overflow-visible md:px-0">
+          <div className="flex items-start gap-3 md:grid md:grid-cols-2 xl:grid-cols-4">
             {COLUMNS.map((col) => {
               const items = shown.filter((t) => t.status === col.status)
               const isDone = col.status === 'DONE'
@@ -285,7 +324,7 @@ export function TaskBoard({
                     setOverColumn(null)
                   }}
                   style={{ borderTopColor: col.color }}
-                  className={`flex w-[272px] shrink-0 flex-col gap-2 rounded-[12px] border-t-[3px] bg-s-ededeb p-2 transition ${
+                  className={`flex w-[min(84vw,300px)] shrink-0 snap-start flex-col gap-2 rounded-[12px] border-t-[3px] bg-s-ededeb p-2 transition md:w-auto md:min-w-0 ${
                     isOver ? 'ring-2 ring-l-2a2a29/25' : ''
                   }`}
                 >
@@ -371,7 +410,7 @@ export function TaskBoard({
                             </Link>
                           </div>
 
-                          <span className="-mr-1 -mt-0.5 flex shrink-0 items-center opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
+                          <span className="-mr-1 -mt-0.5 flex shrink-0 items-center opacity-0 transition group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
                             <Link
                               href={taskHref(t.id, true)}
                               scroll={false}

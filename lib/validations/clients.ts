@@ -4,11 +4,26 @@ import { revalidatePath } from 'next/cache'
 import { db } from '@/lib/db'
 import { requireRole } from '@/lib/auth'
 import {
+  BILLING_FIELDS,
   createClientSchema,
   updateClientSchema,
   type CreateClientInput,
   type UpdateClientInput,
 } from '@/lib/validations/client'
+
+/**
+ * GSTIN, state and the rest belong to the document system, which is Super
+ * Admin only: anyone else's values are dropped, never written. Blanks are
+ * stored as NULL.
+ */
+function billingOnlyForSuperAdmin<T extends Record<string, unknown>>(data: T, role: string): T {
+  const out: Record<string, unknown> = { ...data }
+  for (const key of BILLING_FIELDS) {
+    if (role !== 'SUPER_ADMIN') delete out[key]
+    else if (out[key] === '') out[key] = null
+  }
+  return out as T
+}
 
 export async function createClient(input: CreateClientInput) {
   const session = await requireRole(['SUPER_ADMIN', 'ADMIN', 'EMPLOYEE'])
@@ -20,7 +35,7 @@ export async function createClient(input: CreateClientInput) {
 
   const client = await db.client.create({
     data: {
-      ...parsed.data,
+      ...billingOnlyForSuperAdmin(parsed.data, session.user.role),
       createdById: session.user.id,
     },
   })
@@ -41,22 +56,25 @@ export async function deleteClient(clientId: string) {
     where: { id: clientId, deletedAt: null },
     select: {
       name: true,
-      _count: { select: { projects: true, quotations: true } },
+      // Binned ones count too: restoring them would otherwise orphan them.
+      _count: { select: { projects: true, quotations: true, invoices: true } },
     },
   })
   if (!client) {
     return { success: false as const, error: 'That client no longer exists — refresh the page.' }
   }
 
-  const { projects, quotations } = client._count
-  if (projects > 0 || quotations > 0) {
+  const { projects, quotations, invoices } = client._count
+  if (projects > 0 || quotations > 0 || invoices > 0) {
     const parts = [
       projects > 0 ? `${projects} project${projects === 1 ? '' : 's'}` : null,
       quotations > 0 ? `${quotations} quotation${quotations === 1 ? '' : 's'}` : null,
+      invoices > 0 ? `${invoices} invoice${invoices === 1 ? '' : 's'}` : null,
     ].filter(Boolean)
+    const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]
     return {
       success: false as const,
-      error: `${client.name} still has ${parts.join(' and ')}. A client can only be deleted once nothing is filed under it.`,
+      error: `${client.name} still has ${list}. A client can only be deleted once nothing is filed under it.`,
     }
   }
 
@@ -70,14 +88,15 @@ export async function deleteClient(clientId: string) {
 }
 
 export async function updateClient(input: UpdateClientInput) {
-  await requireRole(['SUPER_ADMIN', 'ADMIN', 'EMPLOYEE'])
+  const session = await requireRole(['SUPER_ADMIN', 'ADMIN', 'EMPLOYEE'])
 
   const parsed = updateClientSchema.safeParse(input)
   if (!parsed.success) {
     return { success: false as const, error: parsed.error.issues[0].message }
   }
 
-  const { id, ...data } = parsed.data
+  const { id, ...rest } = parsed.data
+  const data = billingOnlyForSuperAdmin(rest, session.user.role)
   const client = await db.client.update({ where: { id }, data })
 
   revalidatePath('/dashboard/clients')

@@ -6,28 +6,39 @@ import { authConfig } from '@/lib/auth.config'
 // than importing `@/lib/auth`, keeping the DB out of the request gate.
 const { auth } = NextAuth(authConfig)
 
-// Settings is every user's own account (password change), so it isn't gated.
+// The document system (quotations, proposals, invoices, payments, the ledger,
+// their print pages and their settings) is Super Admin only.
+const DOCUMENT_PREFIXES = [
+  '/dashboard/quotations',
+  '/dashboard/invoices',
+  '/dashboard/ledger',
+  '/dashboard/settings/documents',
+  // Every print page is a billing document.
+  '/print',
+]
+
+// Settings itself is every user's own account (password change), so only its
+// documents section is gated.
 const EMPLOYEE_BLOCKED_PREFIXES = [
   '/dashboard/team',
   '/dashboard/activity',
   '/dashboard/recycle-bin',
   '/dashboard/finance',
-  '/dashboard/quotations',
-  // The quotation PDF lives outside /dashboard, so block it by name too.
-  '/print/quotations',
+  ...DOCUMENT_PREFIXES,
 ]
 const ADMIN_BLOCKED_PREFIXES = [
   '/dashboard/team',
   '/dashboard/activity',
   '/dashboard/recycle-bin',
   '/dashboard/finance',
+  ...DOCUMENT_PREFIXES,
 ]
 
 export default auth((req) => {
   const { nextUrl } = req
   const isLoggedIn = !!req.auth
   const isDashboardRoute = nextUrl.pathname.startsWith('/dashboard')
-  // Print pages (quotation PDFs) sit outside /dashboard to skip the app
+  // Print pages (document PDFs) sit outside /dashboard to skip the app
   // shell, but are just as private.
   const isPrintRoute = nextUrl.pathname.startsWith('/print')
 

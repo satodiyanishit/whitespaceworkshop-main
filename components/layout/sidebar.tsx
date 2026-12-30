@@ -7,6 +7,8 @@ import {
   LayoutDashboard,
   ListTodo,
   FileText,
+  ReceiptText,
+  BookOpenCheck,
   Building2,
   FolderKanban,
   SquareCheck,
@@ -18,8 +20,10 @@ import {
   Settings,
   type LucideIcon,
 } from 'lucide-react'
-import { motion } from 'motion/react'
-import { SPRING } from '@/components/ui/motion'
+import Image from 'next/image'
+import { AnimatePresence, motion } from 'motion/react'
+import { X } from 'lucide-react'
+import { MODAL_OVERLAY, SPRING } from '@/components/ui/motion'
 
 export type NavCounts = { todos: number; tasks: number; quotations: number; team: number }
 
@@ -44,11 +48,19 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: 'Studio',
     items: [
-      { href: '/dashboard/quotations', label: 'Quotations', icon: FileText, roles: ['SUPER_ADMIN', 'ADMIN'], count: 'quotations' },
       { href: '/dashboard/clients', label: 'Clients', icon: Building2, roles: ALL },
       { href: '/dashboard/projects', label: 'Projects', icon: FolderKanban, roles: ALL },
       { href: '/dashboard/tasks', label: 'Tasks', icon: SquareCheck, roles: ALL, count: 'tasks' },
       { href: '/dashboard/services', label: 'Services', icon: Layers, roles: ALL },
+    ],
+  },
+  {
+    // The document system — Super Admin only (proxy.ts and every action agree).
+    label: 'Billing',
+    items: [
+      { href: '/dashboard/quotations', label: 'Quotations', icon: FileText, roles: ['SUPER_ADMIN'], count: 'quotations' },
+      { href: '/dashboard/invoices', label: 'Invoices', icon: ReceiptText, roles: ['SUPER_ADMIN'] },
+      { href: '/dashboard/ledger', label: 'Ledger', icon: BookOpenCheck, roles: ['SUPER_ADMIN'] },
     ],
   },
   {
@@ -106,7 +118,18 @@ function NavLink({
   )
 }
 
-export function Sidebar({ role, counts }: { role: Role; counts: NavCounts }) {
+export function Sidebar({
+  role,
+  counts,
+  open = false,
+  onClose,
+}: {
+  role: Role
+  counts: NavCounts
+  /** Below `lg`, whether the drawer is showing. */
+  open?: boolean
+  onClose?: () => void
+}) {
   const pathname = usePathname()
   const isActive = (href: string) =>
     href === '/dashboard' ? pathname === href : pathname.startsWith(href)
@@ -117,12 +140,43 @@ export function Sidebar({ role, counts }: { role: Role; counts: NavCounts }) {
   })).filter((g) => g.items.length > 0)
 
   return (
-    <aside className="flex w-60 shrink-0 flex-col gap-5 bg-s-sidebar px-4 backdrop-blur-xl py-5 md:flex">
+    <>
+      {/* Drawer backdrop, below lg only. */}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            {...MODAL_OVERLAY}
+            aria-hidden="true"
+            onClick={onClose}
+            className="fixed inset-0 z-40 bg-s-overlay/40 lg:hidden"
+          />
+        )}
+      </AnimatePresence>
+    <aside
+      className={`fixed inset-y-0 left-0 z-50 flex w-[264px] max-w-[85vw] shrink-0 flex-col gap-5 bg-s-f7f7f6 px-4 py-5 shadow-xl transition-transform duration-300 ease-out lg:static lg:z-auto lg:w-60 lg:max-w-none lg:translate-x-0 lg:bg-s-sidebar lg:shadow-none lg:backdrop-blur-xl ${
+        open ? 'translate-x-0' : '-translate-x-full'
+      }`}
+    >
       <div className="flex items-center gap-2 px-1.5 py-1">
-        <span className="flex h-[26px] w-[26px] items-center justify-center rounded-[7px] bg-s-1f1f1e text-xs font-semibold tracking-tight text-white">
-          W
-        </span>
-        <span className="text-[17px] font-semibold tracking-tight">White Space</span>
+        <Link href="/dashboard" className="block" aria-label="White Space Workshop — dashboard">
+          <Image
+            src="/brand/wsw-logo.png"
+            alt="White Space Workshop"
+            width={1600}
+            height={468}
+            priority
+            className="h-auto w-[150px]"
+          />
+        </Link>
+        <span className="flex-1" />
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close menu"
+          className="rounded-md p-1.5 text-i-6e6e6b transition hover:bg-s-ffffff/60 lg:hidden"
+        >
+          <X className="h-4 w-4" />
+        </button>
       </div>
 
       <nav className="flex flex-1 flex-col gap-[18px] overflow-y-auto">
@@ -152,5 +206,6 @@ export function Sidebar({ role, counts }: { role: Role; counts: NavCounts }) {
         />
       </div>
     </aside>
+    </>
   )
 }

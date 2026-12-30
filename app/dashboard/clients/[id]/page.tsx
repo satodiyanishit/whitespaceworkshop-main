@@ -35,6 +35,15 @@ export default async function ClientDetailPage({
           phone: client.phone,
           address: client.address,
           notes: client.notes,
+          billing: client.canSeeMoney
+            ? {
+                contactPerson: client.contactPerson,
+                gstin: client.gstin,
+                state: client.state,
+                stateCode: client.stateCode,
+                placeOfSupply: client.placeOfSupply,
+              }
+            : null,
           createdAt: client.createdAt,
           canSeeMoney: client.canSeeMoney,
           projects: client.projects.map((p) => ({

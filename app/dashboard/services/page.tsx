@@ -5,6 +5,8 @@ import { ServiceList } from '@/components/modules/services/service-list'
 export default async function ServicesPage() {
   const session = await auth()
   const canManage = session?.user?.role !== 'EMPLOYEE'
+  // Default rates are pricing, which only the Super Admin's documents use.
+  const showRates = session?.user?.role === 'SUPER_ADMIN'
   const services = await listServices()
 
   return (
@@ -18,6 +20,7 @@ export default async function ServicesPage() {
 
       <ServiceList
         canManage={canManage}
+        showRates={showRates}
         services={services.map((s) => ({
           id: s.id,
           name: s.name,
@@ -25,7 +28,10 @@ export default async function ServicesPage() {
           isActive: s.isActive,
           createdAt: s.createdAt,
           taskCount: s._count.tasks,
-          quotationCount: s._count.quotationItems,
+          quotationCount: s._count.quotationItems + s._count.invoiceItems,
+          unit: s.unit,
+          category: s.category,
+          defaultRate: showRates && s.defaultRate ? Number(s.defaultRate) : null,
         }))}
       />
     </div>

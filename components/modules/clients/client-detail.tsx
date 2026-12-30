@@ -16,8 +16,16 @@ type Detail = {
   phone: string | null
   address: string | null
   notes: string | null
+  /** GSTIN, state and the rest — only sent to a Super Admin. */
+  billing: {
+    contactPerson: string | null
+    gstin: string | null
+    state: string | null
+    stateCode: string | null
+    placeOfSupply: string | null
+  } | null
   createdAt: Date | string
-  /** False for Employees — getClientDetail also strips project values. */
+  /** Super Admin only (false for Admins and Team) — getClientDetail also strips project values. */
   canSeeMoney: boolean
   projects: {
     id: string
@@ -62,7 +70,7 @@ export function ClientDetailView({ client }: { client: Detail }) {
               <Pencil className="h-3.5 w-3.5" />
               Edit
             </button>
-            {/* Quotations are Admin+ only; canSeeMoney is false for Employees. */}
+            {/* The document system is Super Admin only — so is canSeeMoney. */}
             {canSeeMoney && (
             <Link
               href={`/dashboard/quotations/new?clientId=${client.id}`}
@@ -97,6 +105,28 @@ export function ClientDetailView({ client }: { client: Detail }) {
             )}
           </div>
         )}
+
+        {client.billing &&
+          (client.billing.gstin || client.billing.state || client.billing.contactPerson || client.billing.placeOfSupply) && (
+            <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 border-t border-l-f1f1ef pt-4 text-sm sm:grid-cols-4">
+              {[
+                ['Contact person', client.billing.contactPerson],
+                ['GSTIN', client.billing.gstin],
+                [
+                  'State',
+                  client.billing.state
+                    ? `${client.billing.state}${client.billing.stateCode ? ` (${client.billing.stateCode})` : ''}`
+                    : null,
+                ],
+                ['Place of supply', client.billing.placeOfSupply],
+              ].map(([k, v]) => (
+                <div key={k}>
+                  <dt className="text-xs text-i-8a8a87">{k}</dt>
+                  <dd className="tabular-nums text-i-3a3a39">{v || '—'}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
 
         {client.notes && (
           <p className="mt-4 whitespace-pre-wrap border-t border-l-f1f1ef pt-4 text-sm text-i-6e6e6b">
@@ -158,7 +188,9 @@ export function ClientDetailView({ client }: { client: Detail }) {
               phone: client.phone,
               address: client.address,
               notes: client.notes,
+              ...(client.billing ?? {}),
             }}
+            showBilling={!!client.billing}
             onClose={() => setEditing(false)}
           />
         )}

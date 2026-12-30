@@ -15,6 +15,7 @@ export default async function ClientsPage() {
 
       <ClientList
         canDelete={session?.user?.role !== 'EMPLOYEE'}
+        isSuperAdmin={session?.user?.role === 'SUPER_ADMIN'}
         clients={clients.map((c) => ({
           id: c.id,
           name: c.name,
@@ -23,6 +24,16 @@ export default async function ClientsPage() {
           phone: c.phone,
           address: c.address,
           notes: c.notes,
+          // Billing details are the document system's — Super Admin only.
+          ...(session?.user?.role === 'SUPER_ADMIN'
+            ? {
+                contactPerson: c.contactPerson,
+                gstin: c.gstin,
+                state: c.state,
+                stateCode: c.stateCode,
+                placeOfSupply: c.placeOfSupply,
+              }
+            : {}),
           projectCount: c._count.projects,
           createdAt: c.createdAt,
         }))}

@@ -9,7 +9,9 @@ import {
   FolderKanban,
   Layers,
   ListTodo,
+  ReceiptText,
   RotateCcw,
+  Wallet,
   Trash2,
 } from 'lucide-react'
 import {
@@ -26,6 +28,8 @@ const KIND_LABEL: Record<DeletedKind, string> = {
   todo: 'Todo',
   client: 'Client',
   quotation: 'Quotation',
+  invoice: 'Invoice',
+  payment: 'Payment',
   project: 'Project',
   service: 'Service',
 }
@@ -34,6 +38,8 @@ const KIND_ICON = {
   todo: ListTodo,
   client: Building2,
   quotation: FileText,
+  invoice: ReceiptText,
+  payment: Wallet,
   project: FolderKanban,
   service: Layers,
 }
@@ -118,13 +124,13 @@ export function RecycleBinList({ items }: { items: DeletedItem[] }) {
           <div>
             <p className="text-sm font-medium text-i-1f1f1e">The recycle bin is empty</p>
             <p className="mt-0.5 text-xs text-i-8a8a87">
-              Deleted tasks, todos, clients, quotations, projects and services land here,
+              Deleted tasks, todos, clients, quotations, invoices, payments, projects and services land here,
               whoever deleted them.
             </p>
           </div>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-l-ececea bg-s-ffffff">
+        <div className="relative overflow-x-auto rounded-2xl border border-l-ececea bg-s-ffffff">
           <table className="w-full min-w-[760px] text-sm">
             <thead>
               <tr className="border-b border-l-f1f1ef text-left text-xs text-i-8a8a87">

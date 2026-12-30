@@ -178,9 +178,30 @@ export async function getProjectDetail(projectId: string) {
 
   if (!project) return null
 
+  // When each finished task was finished. Task has no column for it, but
+  // updateTaskStatus — the only way a status changes — logs every move, so
+  // the latest move into DONE is the date it was completed.
+  const doneIds = project.tasks.filter((t) => t.status === 'DONE').map((t) => t.id)
+  const completedAt = new Map<string, Date>()
+  if (doneIds.length > 0) {
+    const moves = await db.activityLog.findMany({
+      where: { entityType: 'task', action: 'moved task', entityId: { in: doneIds } },
+      select: { entityId: true, metadata: true, createdAt: true },
+      orderBy: { createdAt: 'desc' },
+    })
+    for (const m of moves) {
+      if ((m.metadata as { to?: string } | null)?.to !== 'DONE') continue
+      if (!completedAt.has(m.entityId)) completedAt.set(m.entityId, m.createdAt)
+    }
+  }
+  const withDates = {
+    ...project,
+    tasks: project.tasks.map((t) => ({ ...t, completedAt: completedAt.get(t.id) ?? null })),
+  }
+
   // Project money is Super Admin only.
-  if (session.user.role === 'SUPER_ADMIN') return project
-  return { ...project, projectValue: null }
+  if (session.user.role === 'SUPER_ADMIN') return withDates
+  return { ...withDates, projectValue: null }
 }
 
 /**

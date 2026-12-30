@@ -1,66 +1,27 @@
-import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
 import { getQuotationDetail } from '@/lib/actions/quotations'
-import { listServices } from '@/lib/actions/services'
-import { QuotationBuilder } from '@/components/modules/quotations/quotation-builder'
+import { getEditorOptions } from '@/lib/actions/billing'
+import { detailToDraft } from '@/lib/billing/draft'
+import { DocumentEditor } from '@/components/modules/billing/document-editor'
 
-/** YYYY-MM-DD in IST, for the date input. */
-function toDateInput(date: Date) {
-  return date.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
-}
-
-export default async function EditQuotationPage({
-  params,
-}: {
-  params: Promise<{ id: string }>
-}) {
+export default async function EditQuotationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const quotation = await getQuotationDetail(id)
-  if (!quotation) notFound()
+  const q = await getQuotationDetail(id)
+  if (!q) notFound()
+  // Once invoiced, the invoice is the record — updateQuotation refuses too.
+  if (q.liveInvoiceId) redirect(`/dashboard/quotations/${id}`)
 
-  // Accepted quotations are locked; updateQuotation refuses them too.
-  if (quotation.status === 'ACCEPTED') redirect(`/dashboard/quotations/${id}`)
-
-  const allServices = await listServices()
-
-  // Active services, plus any retired one this quotation still uses — so
-  // editing doesn't silently unlink a line from its service.
-  const usedServiceIds = new Set(quotation.items.map((i) => i.serviceId).filter(Boolean))
-  const services = allServices.filter((s) => s.isActive || usedServiceIds.has(s.id))
+  const options = await getEditorOptions(q.items.map((i) => i.serviceId ?? ''))
+  const initial = detailToDraft({ ...q, date: q.quotationDate, endDate: q.validUntil })
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <Link
-        href={`/dashboard/quotations/${id}`}
-        className="mb-4 inline-flex items-center gap-1.5 text-sm text-i-8a8a87 transition hover:text-i-3e7a2e"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {quotation.quotationNumber}
-      </Link>
-
-      <h1 className="text-xl font-medium tracking-tight text-i-1f1f1e">Edit {quotation.quotationNumber}</h1>
-      <p className="mt-0.5 mb-5 text-sm text-i-8a8a87">
-        Change anything here, including the discount and the date printed on the PDF.
-      </p>
-
-      <QuotationBuilder
-        services={services.map((s) => ({ id: s.id, name: s.name, description: s.description }))}
-        initial={{
-          id: quotation.id,
-          clientName: quotation.clientName,
-          reference: quotation.reference,
-          terms: quotation.terms,
-          discount: quotation.discount,
-          quotationDate: toDateInput(quotation.quotationDate),
-          items: quotation.items.map((i) => ({
-            serviceId: i.serviceId,
-            description: i.description,
-            quantity: i.quantity,
-            rate: i.rate,
-          })),
-        }}
-      />
-    </div>
+    <DocumentEditor
+      mode="quotation"
+      kind={q.kind}
+      documentId={q.id}
+      initial={initial}
+      options={options}
+      backHref={`/dashboard/quotations/${q.id}`}
+    />
   )
 }

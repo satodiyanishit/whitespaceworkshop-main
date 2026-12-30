@@ -3,6 +3,7 @@ import { listTasks, getTaskDetail } from '@/lib/actions/tasks'
 import { listProjects, listAssignableUsers } from '@/lib/actions/projects'
 import { listServices } from '@/lib/actions/services'
 import { TaskBoard } from '@/components/modules/tasks/task-board'
+import { TASK_SORTS, type TaskSort } from '@/lib/validations/task'
 
 export default async function TasksPage({
   searchParams,
@@ -11,11 +12,14 @@ export default async function TasksPage({
     type?: string
     mine?: string
     assignee?: string
+    sort?: string
     task?: string
     edit?: string
   }>
 }) {
-  const { type, mine, assignee, task: taskId, edit } = await searchParams
+  const { type, mine, assignee, sort, task: taskId, edit } = await searchParams
+  // Anything but a known order falls back to newest first.
+  const activeSort: TaskSort = TASK_SORTS.includes(sort as TaskSort) ? (sort as TaskSort) : 'newest'
   const session = await auth()
   const userId = session!.user.id
   // An Employee's board is their own tasks, so filtering it by someone else
@@ -72,6 +76,7 @@ export default async function TasksPage({
         activeType={activeType ?? null}
         onlyMine={onlyMine}
         activeAssignee={activeAssignee}
+        activeSort={activeSort}
         showAssigneeFilter={!isEmployee}
         openTaskEditing={edit === '1'}
         openTask={

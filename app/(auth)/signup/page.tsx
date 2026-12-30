@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { auth } from '@/lib/auth'
@@ -11,14 +12,17 @@ export default async function SignupPage() {
 
   return (
     <div className="flex min-h-screen">
-      <div className="flex w-full flex-col justify-center px-8 sm:px-16 lg:w-1/2">
+      <div className="flex w-full flex-col justify-center px-6 py-10 sm:px-16 lg:w-1/2">
         <div className="mx-auto w-full max-w-sm">
-          <span className="mb-6 flex h-9 w-9 items-center justify-center rounded-[9px] bg-s-1f1f1e text-sm font-semibold tracking-tight text-white">
-            W
-          </span>
-          <h1 className="mb-1 text-2xl font-medium tracking-tight text-i-1f1f1e">
-            White Space Workshop
-          </h1>
+          <Image
+            src="/brand/wsw-logo.png"
+            alt=""
+            width={1600}
+            height={468}
+            priority
+            className="mb-8 h-auto w-[200px] sm:w-[240px]"
+          />
+          <h1 className="sr-only">White Space Workshop</h1>
           <p className="mb-8 text-sm text-i-8a8a87">Create your account</p>
           <SignupForm />
 

@@ -1,38 +1,19 @@
 import { listQuotations } from '@/lib/actions/quotations'
 import { QuotationList } from '@/components/modules/quotations/quotation-list'
+import type { QuotationStatusValue } from '@/lib/billing/status'
 
-type Search = { status?: string }
+type Search = { status?: string; kind?: string }
 
-const VALID = ['REMINDER', 'ACCEPTED', 'NOT_ACCEPTED'] as const
-type Status = (typeof VALID)[number]
+const STATUSES: QuotationStatusValue[] = ['DRAFT', 'SENT', 'APPROVED', 'REJECTED', 'EXPIRED']
 
-export default async function QuotationsPage({
-  searchParams,
-}: {
-  searchParams: Promise<Search>
-}) {
-  const { status } = await searchParams
-  const active = VALID.includes(status as Status) ? (status as Status) : undefined
+export default async function QuotationsPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const { status, kind } = await searchParams
+  const activeStatus = STATUSES.includes(status as QuotationStatusValue) ? (status as QuotationStatusValue) : null
+  const activeKind = kind === 'ITEMIZED' || kind === 'PROPOSAL' ? kind : null
 
   // Every quotation comes back so the figures and tab counts cover them all;
-  // the status tab filters on the client.
-  const rows = await listQuotations()
+  // the tabs filter on the client. listQuotations is Super Admin only.
+  const quotations = await listQuotations()
 
-  // Decimals can't cross into a client component, so flatten them here.
-  const quotations = rows.map((q) => ({
-    id: q.id,
-    quotationNumber: q.quotationNumber,
-    status: q.status,
-    clientName: q.clientName,
-    reference: q.reference,
-    itemCount: q.items.length,
-    totalAmount: Number(q.totalAmount),
-    createdAt: q.createdAt,
-  }))
-
-  return (
-    <div>
-      <QuotationList quotations={quotations} activeStatus={active ?? null} />
-    </div>
-  )
+  return <QuotationList quotations={quotations} activeStatus={activeStatus} activeKind={activeKind} />
 }

@@ -5,6 +5,7 @@ import { POPOVER } from '@/components/ui/motion'
 import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { signOut } from 'next-auth/react'
+import { Menu } from 'lucide-react'
 import { NotificationBell, type NotificationItem } from './notification-bell'
 import { avatarColor, initials } from '@/components/ui/kit'
 
@@ -13,6 +14,8 @@ const TITLES: Record<string, string> = {
   '': 'Dashboard',
   todos: 'Todo list',
   quotations: 'Quotations',
+  invoices: 'Invoices',
+  ledger: 'Ledger',
   clients: 'Clients',
   projects: 'Projects',
   tasks: 'Tasks',
@@ -29,11 +32,14 @@ export function Topbar({
   userName,
   notifications,
   unreadCount,
+  onMenu,
 }: {
   userId: string
   userName: string
   notifications: NotificationItem[]
   unreadCount: number
+  /** Opens the sidebar drawer (below lg). */
+  onMenu?: () => void
 }) {
   const pathname = usePathname()
   const section = pathname.replace(/^\/dashboard\/?/, '').split('/')[0]
@@ -52,8 +58,16 @@ export function Topbar({
   }, [menuOpen])
 
   return (
-    <header className="flex shrink-0 items-center gap-3 px-7 pb-4 pt-[22px]">
-      <h1 className="flex-1 text-[22px] font-medium tracking-tight">{title}</h1>
+    <header className="flex shrink-0 items-center gap-2 px-4 pb-3 pt-4 sm:gap-3 sm:px-6 sm:pb-4 sm:pt-[22px] lg:px-7">
+      <button
+        type="button"
+        onClick={onMenu}
+        aria-label="Open menu"
+        className="-ml-1 rounded-lg p-2 text-i-3a3a39 transition hover:bg-s-ffffff lg:hidden"
+      >
+        <Menu className="h-5 w-5" />
+      </button>
+      <h1 className="min-w-0 flex-1 truncate text-lg font-medium tracking-tight sm:text-[22px]">{title}</h1>
 
       <NotificationBell items={notifications} unreadCount={unreadCount} />
 

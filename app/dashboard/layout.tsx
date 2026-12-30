@@ -5,23 +5,24 @@ import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { listMyNotifications } from '@/lib/actions/notifications'
 import { notifyOverdueTodosThrottled } from '@/lib/overdue-todos'
-import { Sidebar, type NavCounts } from '@/components/layout/sidebar'
-import { Topbar } from '@/components/layout/topbar'
+import type { NavCounts } from '@/components/layout/sidebar'
+import { AppShell } from '@/components/layout/app-shell'
 import { AutoRefresh } from '@/components/layout/auto-refresh'
 
 /**
  * The little counts beside sidebar links. Each is something waiting on the
- * person looking: their open to-dos, their open tasks, quotations still out
- * (Admin+), sign-ups awaiting approval (Super Admin).
+ * person looking: their open to-dos, their open tasks, quotations sent and
+ * awaiting an answer, sign-ups awaiting approval (the last two Super Admin
+ * only — the document system is theirs).
  */
 async function getNavCounts(userId: string, role: string): Promise<NavCounts> {
-  const isAdmin = role !== 'EMPLOYEE'
+  const isSuper = role === 'SUPER_ADMIN'
   const [todos, tasks, quotations, team] = await Promise.all([
     db.todo.count({ where: { userId, isDone: false, deletedAt: null } }),
     db.task.count({
       where: { deletedAt: null, status: { not: 'DONE' }, assignees: { some: { userId } } },
     }),
-    isAdmin ? db.quotation.count({ where: { status: 'REMINDER', deletedAt: null } }) : 0,
+    isSuper ? db.quotation.count({ where: { status: 'SENT', deletedAt: null } }) : 0,
     role === 'SUPER_ADMIN' ? db.user.count({ where: { status: 'pending' } }) : 0,
   ])
   return { todos, tasks, quotations, team }
@@ -46,21 +47,19 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   const userName = session.user.name ?? 'User'
 
   return (
-    <div className="flex h-screen">
+    <div className="flex h-dvh">
       {/* Keeps notifications and lists current without a manual reload. */}
       <AutoRefresh />
-      <div className="flex w-full overflow-hidden">
-        <Sidebar role={session.user.role} counts={counts} />
-        <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-l-[24px] bg-s-panel shadow-[-8px_0_30px_rgba(120,95,60,.08)]">
-          <Topbar
-            userId={session.user.id}
-            userName={userName}
-            notifications={notifications.items}
-            unreadCount={notifications.unreadCount}
-          />
-          <main className="flex-1 overflow-y-auto px-7 pb-8 pt-1">{children}</main>
-        </div>
-      </div>
+      <AppShell
+        role={session.user.role}
+        counts={counts}
+        userId={session.user.id}
+        userName={userName}
+        notifications={notifications.items}
+        unreadCount={notifications.unreadCount}
+      >
+        {children}
+      </AppShell>
     </div>
   )
 }

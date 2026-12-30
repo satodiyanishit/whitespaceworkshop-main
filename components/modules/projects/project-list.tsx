@@ -178,7 +178,7 @@ export function ProjectList({
                     </span>
                   )}
                   {canManage && (
-                    <div className="absolute right-3 top-3 flex items-center gap-0.5 rounded-md bg-s-ffffff opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
+                    <div className="absolute right-3 top-3 flex items-center gap-0.5 rounded-md bg-s-ffffff opacity-0 transition group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
                       <button
                         type="button"
                         disabled={pending}

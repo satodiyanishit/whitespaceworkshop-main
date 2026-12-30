@@ -37,7 +37,7 @@ export default async function FinanceOverviewPage() {
         </p>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-[2fr_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section>
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-medium text-i-1f1f1e">Recent transactions</h2>

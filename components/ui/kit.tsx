@@ -198,7 +198,7 @@ export function Chip({
 }
 
 export function ChipDivider() {
-  return <span aria-hidden className="mx-1.5 h-[18px] w-px bg-s-e0e0de" />
+  return <span aria-hidden className="mx-1.5 hidden h-[18px] w-px bg-s-e0e0de sm:block" />
 }
 
 /* ------------------------------------------------------------- stat strip -- */
