@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation'
 import { signOut } from 'next-auth/react'
 import { Menu } from 'lucide-react'
 import { NotificationBell, type NotificationItem } from './notification-bell'
-import { avatarColor, initials } from '@/components/ui/kit'
+import { initials, useAvatarColor } from '@/components/ui/avatar'
 
 /** Page title from the first path segment under /dashboard. */
 const TITLES: Record<string, string> = {
@@ -46,6 +46,7 @@ export function Topbar({
   const title = TITLES[section] ?? 'Dashboard'
 
   const [menuOpen, setMenuOpen] = useState(false)
+  const myColor = useAvatarColor(userId)
   const menu = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -79,7 +80,7 @@ export function Topbar({
           aria-expanded={menuOpen}
           title={userName}
           className="flex h-[34px] w-[34px] items-center justify-center rounded-full text-[13px] font-medium text-white"
-          style={{ background: avatarColor(userId) }}
+          style={{ background: myColor }}
         >
           {initials(userName)}
         </button>

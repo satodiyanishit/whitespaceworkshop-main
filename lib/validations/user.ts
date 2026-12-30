@@ -9,7 +9,7 @@ export const createUserSchema = z.object({
 
 export const updateUserSchema = z.object({
   id: z.string(),
-  name: z.string().min(2).optional(),
+  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(80, 'That name is too long').optional(),
   role: z.enum(['SUPER_ADMIN', 'ADMIN', 'EMPLOYEE']).optional(),
   status: z.enum(['active', 'inactive']).optional(),
 })

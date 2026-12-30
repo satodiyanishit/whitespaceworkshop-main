@@ -100,7 +100,9 @@ export async function updateUser(input: UpdateUserInput) {
 
   const user = await db.user.update({ where: { id }, data })
 
-  revalidatePath('/dashboard/team')
+  // A name is printed all over the dashboard (avatars, assignees, the top
+  // bar), so a rename refreshes every page, not only this one.
+  revalidatePath(data.name !== undefined ? '/dashboard' : '/dashboard/team', data.name !== undefined ? 'layout' : undefined)
   return {
     success: true as const,
     user: { id: user.id, name: user.name, role: user.role, status: user.status },

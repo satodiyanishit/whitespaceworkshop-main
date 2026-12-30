@@ -2,13 +2,14 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check, KeyRound, Plus, UserCog, X, RotateCcw } from 'lucide-react'
+import { Check, KeyRound, Pencil, Plus, UserCog, X, RotateCcw } from 'lucide-react'
 import type { Role } from '@prisma/client'
 import { createUser, updateUser } from '@/lib/actions/users'
 import { resetUserPassword } from '@/lib/actions/account'
 import { formatDate } from '@/lib/format'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { useFormDraft } from '@/lib/use-form-draft'
+import { Avatar } from '@/components/ui/avatar'
 
 type Member = {
   id: string
@@ -54,6 +55,9 @@ export function TeamList({
   const [resetFor, setResetFor] = useState<string | null>(null)
   const [tempPassword, setTempPassword] = useState('')
   const [resetDone, setResetDone] = useState<string | null>(null)
+  // Which row's name is being edited, and the name being typed.
+  const [renameFor, setRenameFor] = useState<string | null>(null)
+  const [renameValue, setRenameValue] = useState('')
 
   // The name, email and role survive a refresh; the password deliberately
   // does not — a password never goes into storage.
@@ -223,11 +227,77 @@ export function TeamList({
                 return (
                   <tr key={u.id} className="transition hover:bg-s-f7f7f6">
                     <td className="px-4 py-3">
-                      <p className="font-medium text-i-1f1f1e">
-                        {u.name}
-                        {isSelf && <span className="ml-1.5 text-xs font-normal text-i-8a8a87">(you)</span>}
-                      </p>
-                      <p className="text-xs text-i-8a8a87">{u.email}</p>
+                      <div className="flex items-center gap-2.5">
+                        <Avatar person={u} size={30} ring={false} />
+                        <div className="min-w-0">
+                          {renameFor === u.id ? (
+                            <form
+                              className="flex items-center gap-1"
+                              onSubmit={(e) => {
+                                e.preventDefault()
+                                const next = renameValue.trim()
+                                if (next === u.name) return setRenameFor(null)
+                                setError(null)
+                                startTransition(async () => {
+                                  try {
+                                    const r = await updateUser({ id: u.id, name: next })
+                                    if (!r.success) return setError(r.error ?? 'That name could not be saved.')
+                                    setRenameFor(null)
+                                    router.refresh()
+                                  } catch {
+                                    setError('That name could not be saved. Refresh the page and try again.')
+                                  }
+                                })
+                              }}
+                            >
+                              <input
+                                autoFocus
+                                value={renameValue}
+                                onChange={(e) => setRenameValue(e.target.value)}
+                                onKeyDown={(e) => e.key === 'Escape' && setRenameFor(null)}
+                                aria-label={`New name for ${u.name}`}
+                                className={`${field} h-[30px] w-44 py-1`}
+                              />
+                              <button
+                                type="submit"
+                                disabled={pending || renameValue.trim().length < 2}
+                                aria-label="Save name"
+                                className="rounded-md p-1.5 text-i-3e7a2e transition hover:bg-s-e3f4dc disabled:opacity-40"
+                              >
+                                <Check className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setRenameFor(null)}
+                                aria-label="Cancel"
+                                className="rounded-md p-1.5 text-i-8a8a87 transition hover:bg-s-f1f1ef"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </button>
+                            </form>
+                          ) : (
+                            <p className="group/name flex items-center gap-1 font-medium text-i-1f1f1e">
+                              {u.name}
+                              {isSelf && <span className="text-xs font-normal text-i-8a8a87">(you)</span>}
+                              <button
+                                type="button"
+                                disabled={pending}
+                                onClick={() => {
+                                  setError(null)
+                                  setRenameValue(u.name)
+                                  setRenameFor(u.id)
+                                }}
+                                title="Change name"
+                                aria-label={`Change name of ${u.name}`}
+                                className="rounded p-1 text-i-c9c9c6 opacity-0 transition hover:bg-s-f1f1ef hover:text-i-1f1f1e focus:opacity-100 group-hover/name:opacity-100 pointer-coarse:opacity-100"
+                              >
+                                <Pencil className="h-3 w-3" />
+                              </button>
+                            </p>
+                          )}
+                          <p className="text-xs text-i-8a8a87">{u.email}</p>
+                        </div>
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-i-8a8a87">{formatDate(u.createdAt)}</td>
                     <td className="px-4 py-3 text-xs text-i-8a8a87">

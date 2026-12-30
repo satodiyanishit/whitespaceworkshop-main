@@ -17,6 +17,22 @@ class AccountNotActive extends CredentialsSignin {
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   ...authConfig,
+  callbacks: {
+    ...authConfig.callbacks,
+    // The token keeps the name from sign-in. Read the current one instead, so
+    // a rename on Team & Roles shows everywhere at once, not at next login.
+    async session(params) {
+      const session = await authConfig.callbacks.session(params)
+      if (session.user?.id) {
+        const current = await db.user.findUnique({
+          where: { id: session.user.id },
+          select: { name: true },
+        })
+        if (current) session.user.name = current.name
+      }
+      return session
+    },
+  },
   providers: [
     Credentials({
       credentials: {

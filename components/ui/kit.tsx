@@ -4,6 +4,7 @@
  */
 import Link from 'next/link'
 import type { LucideIcon } from 'lucide-react'
+import { Avatar, AvatarTooltip as Tooltip } from './avatar'
 
 /* ------------------------------------------------------------------ tones -- */
 
@@ -55,65 +56,11 @@ export function PriorityDot({ priority }: { priority: keyof typeof PRIORITY_COLO
 
 /* ---------------------------------------------------------------- avatars -- */
 
-const AVATAR_COLORS = ['#E07A5F', '#6C8EEF', '#B57EDC', '#4FB5A5', '#E0A040', '#D9739B']
-
-/** Same person, same colour, everywhere — keyed on their id (or name). */
-export function avatarColor(key: string) {
-  let h = 0
-  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0
-  return AVATAR_COLORS[Math.abs(h) % AVATAR_COLORS.length]
-}
-
-/** "Shivam Khunt" → "SK"; a single name gives one letter. */
-export function initials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return '?'
-  const last = parts.length > 1 ? parts[parts.length - 1][0] : ''
-  return (parts[0][0] + last).toUpperCase()
-}
+// Avatars live in ./avatar (a client file: each person's colour comes from
+// the team list the dashboard layout provides). Re-exported for old imports.
+export { Avatar, initials, useAvatarColor } from './avatar'
 
 type Person = { id: string; name: string }
-
-export function Avatar({
-  person,
-  size = 22,
-  ring = true,
-  className = '',
-}: {
-  person: Person
-  size?: number
-  ring?: boolean
-  className?: string
-}) {
-  return (
-    <span
-      className={`group/avatar relative flex shrink-0 cursor-default items-center justify-center rounded-full font-medium text-white hover:z-10 ${
-        ring ? 'border-2 border-l-ffffff' : ''
-      } ${className}`}
-      style={{
-        width: size,
-        height: size,
-        fontSize: Math.max(9, Math.round(size * 0.42)),
-        background: avatarColor(person.id || person.name),
-      }}
-    >
-      {initials(person.name)}
-      <Tooltip>{person.name}</Tooltip>
-    </span>
-  )
-}
-
-/** Name shown under an avatar while it's hovered. */
-function Tooltip({ children }: { children: React.ReactNode }) {
-  return (
-    <span
-      aria-hidden
-      className="pointer-events-none absolute left-0 top-full z-20 mt-1.5 whitespace-nowrap rounded-md bg-s-1f1f1e px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-sm transition group-hover/avatar:opacity-100"
-    >
-      {children}
-    </span>
-  )
-}
 
 /** Overlapping avatars; anyone past `max` folds into a "+N" circle. */
 export function AvatarStack({ people, max = 3, size = 22 }: { people: Person[]; max?: number; size?: number }) {

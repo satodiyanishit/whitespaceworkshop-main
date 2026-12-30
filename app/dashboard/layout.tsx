@@ -35,9 +35,11 @@ export default async function DashboardLayout({ children }: { children: ReactNod
     redirect('/login')
   }
 
-  const [notifications, counts] = await Promise.all([
+  const [notifications, counts, team] = await Promise.all([
     listMyNotifications(),
     getNavCounts(session.user.id, session.user.role),
+    // Ids only, oldest first: the n-th person gets the n-th avatar colour.
+    db.user.findMany({ select: { id: true }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }),
   ])
 
   // Todo reminders (19:00 IST on the due day). Runs after the page is sent so
@@ -55,6 +57,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
         counts={counts}
         userId={session.user.id}
         userName={userName}
+        colorOrder={team.map((u) => u.id)}
         notifications={notifications.items}
         unreadCount={notifications.unreadCount}
       >

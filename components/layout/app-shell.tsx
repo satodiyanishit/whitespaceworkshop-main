@@ -1,5 +1,6 @@
 'use client'
 
+import { AvatarColorProvider } from '@/components/ui/avatar'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 import type { Role } from '@prisma/client'
@@ -17,6 +18,7 @@ export function AppShell({
   counts,
   userId,
   userName,
+  colorOrder,
   notifications,
   unreadCount,
   children,
@@ -25,6 +27,8 @@ export function AppShell({
   counts: NavCounts
   userId: string
   userName: string
+  /** Every user id, oldest account first — fixes each person's avatar colour. */
+  colorOrder: string[]
   notifications: NotificationItem[]
   unreadCount: number
   children: ReactNode
@@ -46,6 +50,7 @@ export function AppShell({
   }, [navOpen])
 
   return (
+    <AvatarColorProvider order={colorOrder}>
     <div className="flex w-full overflow-hidden">
       <Sidebar role={role} counts={counts} open={navOpen} onClose={close} />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-s-panel lg:rounded-l-[24px] lg:shadow-[-8px_0_30px_rgba(120,95,60,.08)]">
@@ -59,5 +64,6 @@ export function AppShell({
         <main className="flex-1 overflow-y-auto px-4 pb-8 pt-1 sm:px-6 lg:px-7">{children}</main>
       </div>
     </div>
+    </AvatarColorProvider>
   )
 }
