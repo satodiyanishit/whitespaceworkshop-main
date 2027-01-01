@@ -55,8 +55,12 @@ export function PagedDocument({
   renderPage: (frame: PageFrame) => ReactNode
 }) {
   const measureRef = useRef<HTMLDivElement>(null)
-  // Each page lists the indexes of the blocks on it.
-  const [pages, setPages] = useState<number[][] | null>(null)
+  // Each page lists the indexes of the blocks on it — for the content it was
+  // measured from (`key`). Content changes render once before the re-measure
+  // runs, and a term removed or switched off shortens `blocks`, so a plan
+  // from older content may point past the end; it's only used while it
+  // still describes the current blocks.
+  const [plan, setPlan] = useState<{ key: string; count: number; pages: number[][] } | null>(null)
   const [ready, setReady] = useState(false)
   const [fontsReady, setFontsReady] = useState(false)
 
@@ -80,17 +84,18 @@ export function PagedDocument({
       }
     })
     const packed = pack(heights, blocks, flowTop, flowBottom)
-    setPages(packed)
+    setPlan({ key: layoutKey, count: blocks.length, pages: packed })
     setReady(true)
     // flowTop/flowBottom/blocks are rebuilt every render; layoutKey is what
     // actually says the content changed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layoutKey, fontsReady])
 
-  const layout = pages ?? [blocks.map((_, i) => i)]
+  const current = plan && plan.key === layoutKey && plan.count === blocks.length
+  const layout = current ? plan.pages : [blocks.map((_, i) => i)]
 
   return (
-    <div className={`${rupeeFont.variable} doc-root`} data-doc-ready={ready ? 'true' : undefined}>
+    <div className={`${rupeeFont.variable} doc-root`} data-doc-ready={ready && current ? 'true' : undefined}>
       <style>{DOC_CSS}</style>
       {/* Hidden measuring copy, at the real width. */}
       <div
